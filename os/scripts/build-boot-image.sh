@@ -43,7 +43,7 @@ for i in {1..20}; do [[ -b "$P3" ]] && break; sleep 0.25; done
 mkfs.vfat -F 32 -n WTL_EFI "$P2"
 mkfs.ext4 -F -L WTL_ROOT "$P3"
 mount "$P3" "$MNT"
-mkdir -p "$MNT/boot/efi"
+mkdir -p "$MNT/boot/efi" "$MNT/boot/grub"
 mount "$P2" "$MNT/boot/efi"
 tar -C "$ROOTFS" -cpf - . | tar -C "$MNT" -xpf -
 
@@ -73,6 +73,7 @@ for module_dir in "${kernels[@]}"; do
   fi
 done
 printf '\nGRUB_TERMINAL=console\nGRUB_CMDLINE_LINUX_DEFAULT="console=tty0 console=ttyS0,115200n8"\n' >> "$MNT/etc/default/grub"
+mkdir -p "$MNT/boot/grub"
 chroot "$MNT" grub-mkconfig -o /boot/grub/grub.cfg
 chroot "$MNT" grub-install --target=i386-pc --recheck "$LOOP"
 chroot "$MNT" grub-install --target=x86_64-efi --efi-directory=/boot/efi --boot-directory=/boot --removable --no-nvram
