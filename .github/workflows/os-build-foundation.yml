@@ -1,4 +1,5 @@
 name: OS build foundation
+
 on:
   push:
     branches: [main, 'distro/**']
@@ -6,14 +7,16 @@ on:
   pull_request:
     paths: ['os/**', '.github/workflows/os-build-foundation.yml']
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   validate-and-inventory:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Validate OS manifests and scripts
+      - name: Validate OS manifests, lock and scripts
         run: ./os/scripts/validate-config.sh
       - name: Test DEB metadata inspection
         run: ./os/scripts/test-package-tools.sh
@@ -24,41 +27,40 @@ jobs:
           name: wtl-build-host-inventory
           path: ${{ runner.temp }}/wtl-host-inventory/
           retention-days: 7
+
   build-rootfs:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Install isolated rootfs build tooling
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends mmdebstrap ca-certificates
-      - name: Build standalone Noble root filesystem
+      - name: Build snapshot-locked standalone root filesystem
         env:
           WTL_SUITE: noble
           WTL_ARCH: amd64
-          WTL_MIRROR: http://archive.ubuntu.com/ubuntu
-        run: sudo --preserve-env=WTL_SUITE,WTL_ARCH,WTL_MIRROR ./os/scripts/build-rootfs.sh
-      - name: Verify root filesystem without booting host services
+          WTL_SNAPSHOT: 20261201T000000Z
+          WTL_MIRROR: https://snapshot.ubuntu.com/ubuntu/20261201T000000Z/
+        run: sudo --preserve-env=WTL_SUITE,WTL_ARCH,WTL_SNAPSHOT,WTL_MIRROR ./os/scripts/build-rootfs.sh
+      - name: Verify target root filesystem without booting host services
+        run: ./os/scripts/test-rootfs.sh os/out/rootfs
+      - name: Package normalized rootfs artifact
         run: |
-          test -x out/rootfs/bin/bash
-          test -x out/rootfs/usr/bin/apt-get
-          test -x out/rootfs/usr/bin/dpkg-query
-          test -x out/rootfs/usr/lib/systemd/systemd
-          test -s out/rootfs/var/lib/win-to-linux-package-manifest.tsv
-          test -s out/rootfs/var/lib/win-to-linux-build.json
-          grep -q '^ID=win-to-linux$' out/rootfs/etc/os-release
-          test -d out/rootfs/dev && test -d out/rootfs/proc && test -d out/rootfs/sys && test -d out/rootfs/run
-          dpkg-query --admindir=out/rootfs/var/lib/dpkg -W systemd apt dpkg
-      - name: Package rootfs artifact
-        run: |
+          epoch="$(date -u -d '2026-12-01 00:00:00' +%s)"
           archive="$RUNNER_TEMP/win-to-linux-rootfs-noble-amd64.tar.gz"
-          sudo tar --numeric-owner --xattrs -C out -I 'gzip -1' -cf "$archive" rootfs
+          sudo tar --sort=name --mtime="@${epoch}" --owner=0 --group=0 --numeric-owner -I 'gzip -n' -cf "$archive" -C os/out rootfs
           sudo chmod 0644 "$archive"
+          sha256sum "$archive" | tee "$archive.sha256"
+          cp os/out/rootfs/var/lib/win-to-linux/build-manifest.json "$RUNNER_TEMP/rootfs-build-manifest.json"
       - uses: actions/upload-artifact@v4
         with:
           name: win-to-linux-rootfs-noble-amd64
-          path: ${{ runner.temp }}/win-to-linux-rootfs-noble-amd64.tar.gz
+          path: |
+            ${{ runner.temp }}/win-to-linux-rootfs-noble-amd64.tar.gz
+            ${{ runner.temp }}/win-to-linux-rootfs-noble-amd64.tar.gz.sha256
+            ${{ runner.temp }}/rootfs-build-manifest.json
           if-no-files-found: error
           compression-level: 0
           retention-days: 14

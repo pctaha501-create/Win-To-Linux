@@ -1,4 +1,6 @@
-# Runtime seed for standalone Win-To-Linux Noble root.
+# Runtime seed for a standalone Win-To-Linux Noble root.
+apt
+dpkg
 systemd
 systemd-sysv
 udev
