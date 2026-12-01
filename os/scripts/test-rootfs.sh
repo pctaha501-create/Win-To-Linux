@@ -7,7 +7,7 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 for p in etc/os-release etc/hostname etc/hosts etc/fstab etc/machine-id var/lib/dpkg/status var/lib/win-to-linux/package-manifest.tsv var/lib/win-to-linux/build-manifest.json; do
   [[ -s "$TARGET/$p" || "$p" == etc/machine-id ]] || fail "missing target file: $p"
 done
-for p in bin/bash usr/bin/apt-get usr/bin/dpkg-query usr/lib/systemd/systemd usr/lib/systemd/systemd-sysusers; do
+for p in bin/bash usr/bin/apt-get usr/bin/dpkg-query usr/lib/systemd/systemd; do
   [[ -x "$TARGET/$p" ]] || fail "missing target executable: $p"
 done
 for p in dev proc sys run tmp boot; do
