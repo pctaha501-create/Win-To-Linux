@@ -8,6 +8,7 @@ done
 for script in "$ROOT"/os/scripts/*.sh; do bash -n "$script"; done
 grep -q '^suite=noble$' "$ROOT/os/config/rootfs.lock"
 grep -q '^snapshot=' "$ROOT/os/config/rootfs.lock"
-grep -q '^linux-image-generic$' "$ROOT/os/config/packages-common.txt"
-grep -q '^grub-efi-amd64-bin$' "$ROOT/os/config/packages-common.txt"
+for package in linux-image-generic initramfs-tools linux-firmware grub-common grub2-common grub-pc-bin grub-efi-amd64-bin; do
+  grep -Fxq "$package" "$ROOT/os/config/packages-common.txt" || { echo "Missing kernel/boot package: $package" >&2; exit 1; }
+done
 echo "PASS: OS manifests, locked rootfs inputs, kernel and bootloader packages, and shell scripts are valid"

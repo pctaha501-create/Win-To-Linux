@@ -20,7 +20,7 @@ fail() { echo "ERROR: $*" >&2; exit 1; }
 
 [[ "$EUID" -eq 0 ]] || fail "run as root; only the isolated image and loop device are modified"
 [[ -d "$ROOTFS/etc" && -f "$ROOTFS/var/lib/dpkg/status" ]] || fail "invalid rootfs: $ROOTFS"
-for tool in sfdisk losetup mkfs.ext4 mkfs.vfat mount umount mountpoint grub-install grub-mkconfig chroot qemu-img; do
+for tool in sfdisk losetup mkfs.ext4 mkfs.vfat mount umount mountpoint grub-install grub-mkconfig chroot qemu-img udevadm; do
   command -v "$tool" >/dev/null 2>&1 || fail "missing build tool: $tool"
 done
 [[ ! -e "$OUTPUT" ]] || fail "refusing to overwrite output: $OUTPUT"
@@ -36,10 +36,10 @@ start=1052672, type=L
 PARTITIONS
 
 LOOP="$(losetup --find --show --partscan "$RAW")"
-udevadm settle || true
-P1="${LOOP}p1"; P2="${LOOP}p2"; P3="${LOOP}p3"
+udevadm settle
+P2="${LOOP}p2"; P3="${LOOP}p3"
 for i in {1..20}; do [[ -b "$P3" ]] && break; sleep 0.25; done
-[[ -b "$P3" ]] || fail "partition devices did not appear for $LOOP"
+[[ -b "$P2" && -b "$P3" ]] || fail "partition devices did not appear for $LOOP"
 mkfs.vfat -F 32 -n WTL_EFI "$P2"
 mkfs.ext4 -F -L WTL_ROOT "$P3"
 mount "$P3" "$MNT"
@@ -61,7 +61,17 @@ mount --make-rslave "$MNT/run"
 [[ -x "$MNT/usr/sbin/grub-install" ]] || fail "grub-install missing in target rootfs"
 [[ -d "$MNT/usr/lib/grub/i386-pc" ]] || fail "BIOS GRUB modules missing in target rootfs"
 [[ -d "$MNT/usr/lib/grub/x86_64-efi" ]] || fail "UEFI GRUB modules missing in target rootfs"
-chroot "$MNT" update-initramfs -c -k all
+shopt -s nullglob
+kernels=("$MNT"/lib/modules/*)
+(("${#kernels[@]}" > 0)) || fail "no installed kernel modules in target"
+for module_dir in "${kernels[@]}"; do
+  version="$(basename "$module_dir")"
+  if [[ -e "$MNT/boot/initrd.img-$version" ]]; then
+    chroot "$MNT" update-initramfs -u -k "$version"
+  else
+    chroot "$MNT" update-initramfs -c -k "$version"
+  fi
+done
 printf '\nGRUB_TERMINAL=console\nGRUB_CMDLINE_LINUX_DEFAULT="console=tty0 console=ttyS0,115200n8"\n' >> "$MNT/etc/default/grub"
 chroot "$MNT" grub-mkconfig -o /boot/grub/grub.cfg
 chroot "$MNT" grub-install --target=i386-pc --recheck "$LOOP"
