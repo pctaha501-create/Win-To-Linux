@@ -17,11 +17,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Validate OS manifests, lock and scripts
-        run: ./os/scripts/validate-config.sh
+        run: bash ./os/scripts/validate-config.sh
       - name: Test DEB metadata inspection
-        run: ./os/scripts/test-package-tools.sh
+        run: bash ./os/scripts/test-package-tools.sh
       - name: Capture build-host inventory
-        run: ./os/scripts/inventory-host.sh "$RUNNER_TEMP/wtl-host-inventory"
+        run: bash ./os/scripts/inventory-host.sh "$RUNNER_TEMP/wtl-host-inventory"
       - uses: actions/upload-artifact@v4
         with:
           name: wtl-build-host-inventory
@@ -43,9 +43,9 @@ jobs:
           WTL_ARCH: amd64
           WTL_SNAPSHOT: 20261201T000000Z
           WTL_MIRROR: https://snapshot.ubuntu.com/ubuntu/20261201T000000Z/
-        run: sudo --preserve-env=WTL_SUITE,WTL_ARCH,WTL_SNAPSHOT,WTL_MIRROR ./os/scripts/build-rootfs.sh
+        run: sudo --preserve-env=WTL_SUITE,WTL_ARCH,WTL_SNAPSHOT,WTL_MIRROR bash ./os/scripts/build-rootfs.sh
       - name: Verify target root filesystem without booting host services
-        run: ./os/scripts/test-rootfs.sh os/out/rootfs
+        run: bash ./os/scripts/test-rootfs.sh os/out/rootfs
       - name: Package normalized rootfs artifact
         run: |
           epoch="$(date -u -d '2026-12-01 00:00:00' +%s)"

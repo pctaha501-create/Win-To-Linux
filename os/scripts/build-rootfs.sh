@@ -98,4 +98,4 @@ PY
 chroot "$TARGET" /usr/bin/apt-get clean
 rm -rf "$TARGET/var/lib/apt/lists/"*
 printf 'PASS: rootfs assembled at %s (%s packages)\n' "$TARGET" "${#packages[@]}"
-"$ROOT/os/scripts/test-rootfs.sh" "$TARGET"
+bash "$ROOT/os/scripts/test-rootfs.sh" "$TARGET"
