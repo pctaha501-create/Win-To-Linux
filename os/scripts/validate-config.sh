@@ -8,4 +8,6 @@ done
 for script in "$ROOT"/os/scripts/*.sh; do bash -n "$script"; done
 grep -q '^suite=noble$' "$ROOT/os/config/rootfs.lock"
 grep -q '^snapshot=' "$ROOT/os/config/rootfs.lock"
-echo "PASS: OS package manifests, rootfs lock and shell scripts are valid"
+grep -q '^linux-image-generic$' "$ROOT/os/config/packages-common.txt"
+grep -q '^grub-efi-amd64-bin$' "$ROOT/os/config/packages-common.txt"
+echo "PASS: OS manifests, locked rootfs inputs, kernel and bootloader packages, and shell scripts are valid"

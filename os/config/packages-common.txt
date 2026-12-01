@@ -34,3 +34,10 @@ locales
 tzdata
 less
 vim-tiny
+linux-image-generic
+initramfs-tools
+linux-firmware
+grub-common
+grub2-common
+grub-pc-bin
+grub-efi-amd64-bin

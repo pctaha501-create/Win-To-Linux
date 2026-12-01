@@ -30,7 +30,7 @@ jobs:
 
   build-rootfs:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Install isolated rootfs build tooling
@@ -44,7 +44,7 @@ jobs:
           WTL_SNAPSHOT: 20261201T000000Z
           WTL_MIRROR: https://snapshot.ubuntu.com/ubuntu/20261201T000000Z/
         run: sudo --preserve-env=WTL_SUITE,WTL_ARCH,WTL_SNAPSHOT,WTL_MIRROR bash ./os/scripts/build-rootfs.sh
-      - name: Verify target root filesystem without booting host services
+      - name: Verify target root filesystem
         run: bash ./os/scripts/test-rootfs.sh os/out/rootfs
       - name: Package normalized rootfs artifact
         run: |
@@ -61,6 +61,44 @@ jobs:
             ${{ runner.temp }}/win-to-linux-rootfs-noble-amd64.tar.gz
             ${{ runner.temp }}/win-to-linux-rootfs-noble-amd64.tar.gz.sha256
             ${{ runner.temp }}/rootfs-build-manifest.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  build-and-qemu-boot:
+    needs: build-rootfs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download standalone target rootfs
+        uses: actions/download-artifact@v4
+        with:
+          name: win-to-linux-rootfs-noble-amd64
+          path: ${{ runner.temp }}/rootfs-artifact
+      - name: Install boot image and emulator tooling
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-utils qemu-system-x86 grub-common grub2-common grub-pc-bin grub-efi-amd64-bin dosfstools mtools fdisk e2fsprogs
+      - name: Extract root filesystem artifact
+        run: |
+          mkdir -p "$RUNNER_TEMP/rootfs"
+          sudo tar -xzf "$RUNNER_TEMP/rootfs-artifact/win-to-linux-rootfs-noble-amd64.tar.gz" -C "$RUNNER_TEMP/rootfs"
+          sudo chmod -R u+rwX "$RUNNER_TEMP/rootfs/rootfs"
+      - name: Build BIOS and UEFI bootable disk image
+        run: |
+          sudo WTL_DISK_SIZE=8G bash ./os/scripts/build-boot-image.sh "$RUNNER_TEMP/rootfs/rootfs" "$RUNNER_TEMP/win-to-linux-noble-amd64.qcow2"
+          sudo chmod 0644 "$RUNNER_TEMP/win-to-linux-noble-amd64.qcow2"*
+      - name: Boot image in QEMU (BIOS)
+        run: |
+          sudo bash ./os/scripts/test-boot-image.sh "$RUNNER_TEMP/win-to-linux-noble-amd64.qcow2" "$RUNNER_TEMP/qemu-boot.log"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: win-to-linux-bootable-disk-noble-amd64
+          path: |
+            ${{ runner.temp }}/win-to-linux-noble-amd64.qcow2
+            ${{ runner.temp }}/win-to-linux-noble-amd64.qcow2.sha256
+            ${{ runner.temp }}/qemu-boot.log
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
