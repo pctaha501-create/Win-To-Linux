@@ -25,7 +25,7 @@ packages=()
 for file in "$ROOT/os/config/packages-common.txt" "$ROOT/os/config/packages-deb.txt"; do
   [[ -f "$file" ]] || fail "missing package manifest: $file"
   while IFS= read -r package || [[ -n "$package" ]]; do
-    [[ -z "$package" || "$package" == #* ]] && continue
+    [[ -z "$package" || "$package" =~ ^# ]] && continue
     [[ "$package" =~ ^[a-z0-9][a-z0-9+.-]+$ ]] || fail "invalid package token '$package' in $file"
     packages+=("$package")
   done < "$file"
