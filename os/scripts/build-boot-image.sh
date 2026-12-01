@@ -79,7 +79,7 @@ chroot "$MNT" grub-install --target=i386-pc --recheck "$LOOP"
 chroot "$MNT" grub-install --target=x86_64-efi --efi-directory=/boot/efi --boot-directory=/boot --removable --no-nvram
 chroot "$MNT" systemctl --root=/ set-default multi-user.target
 chroot "$MNT" systemctl --root=/ enable serial-getty@ttyS0.service
-printf 'Win-To-Linux 0.3\\n' > "$MNT/etc/issue"
+printf 'Win-To-Linux 0.3\n' > "$MNT/etc/issue"
 printf 'PASS: BIOS and UEFI bootloaders installed; kernel and initramfs present\n'
 
 for p in run sys proc dev/pts dev; do mountpoint -q "$MNT/$p" && umount -lf "$MNT/$p"; done

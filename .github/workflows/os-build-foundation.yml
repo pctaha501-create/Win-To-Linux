@@ -79,7 +79,7 @@ jobs:
       - name: Install boot image and emulator tooling
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qemu-utils qemu-system-x86 grub-common grub2-common grub-pc-bin grub-efi-amd64-bin dosfstools mtools fdisk e2fsprogs
+          sudo apt-get install -y --no-install-recommends qemu-utils qemu-system-x86 ovmf grub-common grub2-common grub-pc-bin grub-efi-amd64-bin dosfstools mtools fdisk e2fsprogs
       - name: Extract root filesystem artifact
         run: |
           mkdir -p "$RUNNER_TEMP/rootfs"
@@ -91,14 +91,18 @@ jobs:
           sudo chmod 0644 "$RUNNER_TEMP/win-to-linux-noble-amd64.qcow2"*
       - name: Boot image in QEMU (BIOS)
         run: |
-          sudo bash ./os/scripts/test-boot-image.sh "$RUNNER_TEMP/win-to-linux-noble-amd64.qcow2" "$RUNNER_TEMP/qemu-boot.log"
+          sudo bash ./os/scripts/test-boot-image.sh "$RUNNER_TEMP/win-to-linux-noble-amd64.qcow2" "$RUNNER_TEMP/qemu-bios-boot.log"
+      - name: Boot image in QEMU (UEFI with OVMF)
+        run: |
+          sudo bash ./os/scripts/test-uefi-boot-image.sh "$RUNNER_TEMP/win-to-linux-noble-amd64.qcow2" "$RUNNER_TEMP/qemu-uefi-boot.log"
       - uses: actions/upload-artifact@v4
         with:
           name: win-to-linux-bootable-disk-noble-amd64
           path: |
             ${{ runner.temp }}/win-to-linux-noble-amd64.qcow2
             ${{ runner.temp }}/win-to-linux-noble-amd64.qcow2.sha256
-            ${{ runner.temp }}/qemu-boot.log
+            ${{ runner.temp }}/qemu-bios-boot.log
+            ${{ runner.temp }}/qemu-uefi-boot.log
           if-no-files-found: error
           compression-level: 0
           retention-days: 14

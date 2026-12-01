@@ -1,4 +1,4 @@
-# Stage 3 — kernel and bootable target disk
+# Stage 3 — kernel and BIOS/UEFI bootable target disk
 
 Stage 3 extends the standalone Noble rootfs with a distribution kernel, matching modules and firmware, initramfs-tools, and GRUB modules for legacy BIOS and UEFI. The image factory creates a GPT disk with a BIOS boot partition, EFI System Partition and ext4 root partition. The target rootfs is copied into the image; no host system directories or active boot configuration are reused.
 
@@ -13,11 +13,12 @@ Stage 3 extends the standalone Noble rootfs with a distribution kernel, matching
 ## Build and test
 
 ```sh
-sudo apt-get install qemu-utils qemu-system-x86 grub-common grub2-common grub-pc-bin grub-efi-amd64-bin dosfstools mtools fdisk e2fsprogs
+sudo apt-get install qemu-utils qemu-system-x86 ovmf grub-common grub2-common grub-pc-bin grub-efi-amd64-bin dosfstools mtools fdisk e2fsprogs
 sudo bash os/scripts/build-boot-image.sh os/out/rootfs out/win-to-linux-noble-amd64.qcow2
 sudo bash os/scripts/test-boot-image.sh out/win-to-linux-noble-amd64.qcow2
+sudo bash os/scripts/test-uefi-boot-image.sh out/win-to-linux-noble-amd64.qcow2
 ```
 
-The CI job runs a real QEMU TCG boot and requires a Linux userspace boot milestone before publishing the disk artifact. The host's own GRUB, kernel, partitions, display manager and running session are never modified.
+CI runs independent QEMU TCG boots using SeaBIOS and OVMF UEFI firmware. Both tests must reach Linux userspace before the bootable disk artifact is published. The host's own GRUB, kernel, partitions, display manager and running session are never modified.
 
 This is a bootable development disk, not yet a live ISO or installer. Stage 4 will add the graphics/desktop session; later stages will produce the installer and release ISO.
