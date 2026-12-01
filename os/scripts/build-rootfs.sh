@@ -7,7 +7,7 @@ ARCH="${WTL_ARCH:-amd64}"
 SNAPSHOT="${WTL_SNAPSHOT:-20261201T000000Z}"
 MIRROR="${WTL_MIRROR:-https://snapshot.ubuntu.com/ubuntu/${SNAPSHOT}/}"
 COMPONENTS="${WTL_COMPONENTS:-main,restricted,universe,multiverse}"
-OUT="${WTL_OUT_DIR:-$ROOT/out}"
+OUT="${WTL_OUT_DIR:-$ROOT/os/out}"
 TARGET="$OUT/rootfs"
 
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }

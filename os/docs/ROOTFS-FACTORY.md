@@ -18,8 +18,8 @@ Run on a Debian/Ubuntu build host with mmdebstrap installed:
 ```sh
 sudo apt-get update
 sudo apt-get install -y mmdebstrap ca-certificates
-sudo env WTL_SUITE=noble WTL_ARCH=amd64 WTL_SNAPSHOT=20261201T000000Z ./os/scripts/build-rootfs.sh
-./os/scripts/test-rootfs.sh os/out/rootfs
+sudo env WTL_SUITE=noble WTL_ARCH=amd64 WTL_SNAPSHOT=20261201T000000Z bash ./os/scripts/build-rootfs.sh
+bash ./os/scripts/test-rootfs.sh os/out/rootfs
 ```
 
 The build host is a tool provider only. The generated rootfs is the target OS filesystem and is suitable for the next kernel/boot and image stages; it is not yet a bootable ISO.
