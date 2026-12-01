@@ -1,0 +1,6 @@
+# Stage 2 rootfs input lock. Change snapshot only through a reviewed update.
+suite=noble
+snapshot=20261201T000000Z
+components=main,restricted,universe,multiverse
+architectures=amd64,arm64
+variant=minbase
