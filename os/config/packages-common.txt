@@ -66,4 +66,4 @@ fonts-noto-color-emoji
 xdg-utils
 x11-xserver-utils
 xvfb
-xdpyinfo
+x11-utils
