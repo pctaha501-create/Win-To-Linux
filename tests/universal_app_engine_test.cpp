@@ -1,15 +1,20 @@
 #include "universal_app_engine.h"
 #include <QFile>
+#include <QCoreApplication>
+#include <QProcess>
+#include <QProcessEnvironment>
 #include <QFileInfo>
 #include <QDir>
 #include <QTemporaryDir>
 #include <iostream>
 using namespace wtl;
-int main() {
+int main(int argc, char **argv) {
+    QCoreApplication app(argc, argv);
     QTemporaryDir temp;
     if (!temp.isValid()) return 1;
     int failures = 0;
     auto check = [&](bool ok, const char *name) { if (!ok) { std::cerr << "FAIL: " << name << char(10); ++failures; } };
+    auto executePlan = [&](const ApplicationPlan &plan) { QProcess process; auto env=QProcessEnvironment::systemEnvironment(); for(auto it=plan.environment.cbegin();it!=plan.environment.cend();++it)env.insert(it.key(),it.value()); process.setProcessEnvironment(env); process.setProgram(plan.program); process.setArguments(plan.arguments); process.start(); return process.waitForStarted(5000) && process.waitForFinished(10000) && process.exitStatus()==QProcess::NormalExit && process.exitCode()==0; };
     auto write = [&](const QString &path, const QByteArray &data, bool executable = false) {
         QFile file(path);
         if (!file.open(QIODevice::WriteOnly)) return false;
@@ -90,6 +95,13 @@ int main() {
     check(apkPlan.supported&&apkPlan.backend==RuntimeBackend::Waydroid,"Waydroid APK plan");
     const auto shellPlan=UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(sh),caps);
     check(shellPlan.supported&&shellPlan.backend==RuntimeBackend::Shell,"shell launch plan");
+    check(executePlan(shellPlan),"execute shell script in disposable process");
+    const auto pythonPlan=UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(py),caps);
+    check(pythonPlan.supported&&pythonPlan.backend==RuntimeBackend::Python,"Python launch plan");
+    check(executePlan(pythonPlan),"execute Python script in disposable process");
+    const auto nativePlan=UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(QStringLiteral("/bin/true")),caps);
+    check(nativePlan.supported&&nativePlan.backend==RuntimeBackend::Native,"native ELF launch plan");
+    check(executePlan(nativePlan),"execute native ELF in disposable process");
     const auto flatpakPlan=UniversalAppEngine::planInstall(UniversalAppEngine::inspect(flatpak),caps);
     check(flatpakPlan.supported&&flatpakPlan.backend==RuntimeBackend::Flatpak,"Flatpak bundle install plan");
     const auto javaPlan=UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(jar),caps);
