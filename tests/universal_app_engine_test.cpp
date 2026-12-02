@@ -72,6 +72,17 @@ int main(int argc, char **argv) {
     const QString prefixLink=temp.filePath("prefix-symlink"); check(QFile::link(prefix,prefixLink),"create Wine prefix symlink fixture");
     RuntimeCapabilities linkedPrefix=caps; linkedPrefix.winePrefix=prefixLink;
     check(!UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(exe),linkedPrefix).supported,"reject symlinked Wine prefix");
+    const QString structuralPrefix=temp.filePath("structural-prefix");
+    check(QDir().mkpath(QDir(structuralPrefix).filePath("drive_c/windows/system32")),"create Wine drive C system32 structure");
+    check(QDir().mkpath(QDir(structuralPrefix).filePath("dosdevices")),"create Wine dosdevices structure");
+    check(QFile::link(QDir(structuralPrefix).filePath("drive_c"),QDir(structuralPrefix).filePath("dosdevices/c:")),"create Wine C drive link");
+    check(UniversalAppEngine::isValidWinePrefix(structuralPrefix),"accept initialized Wine prefix structure without eager registry files");
+    RuntimeCapabilities structuralCaps=caps; structuralCaps.winePrefix=QFileInfo(structuralPrefix).canonicalFilePath();
+    check(UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(exe),structuralCaps).supported,"launch through structurally valid Wine prefix");
+    const QString outsideDrive=temp.filePath("outside-drive"); check(QDir().mkpath(outsideDrive),"create external drive target");
+    const QString cDriveLink=QDir(structuralPrefix).filePath("dosdevices/c:");
+    check(QFile::remove(cDriveLink)&&QFile::link(outsideDrive,cDriveLink),"replace C drive link with external target");
+    check(!UniversalAppEngine::isValidWinePrefix(structuralPrefix),"reject Wine prefix whose C drive escapes prefix root");
     const QString protonData=temp.filePath("proton-compatdata"); check(QDir().mkpath(protonData),"create Proton compatibility data fixture");
     RuntimeCapabilities protonCaps; protonCaps.proton="/opt/steam/proton"; protonCaps.protonDataPath=QFileInfo(protonData).canonicalFilePath();
     const auto protonPlan=UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(exe),protonCaps);
