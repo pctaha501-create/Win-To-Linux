@@ -46,11 +46,17 @@ int main() {
     check(windows.environment.value("WINEPREFIX")==QFileInfo(prefix).canonicalFilePath(),"Wine launch is bound to isolated prefix");
     RuntimeCapabilities noPrefix=caps; noPrefix.winePrefix.clear();
     check(!UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(exe),noPrefix).supported,"reject Wine launch without isolated prefix");
+    const QString prefixLink=temp.filePath("prefix-symlink"); check(QFile::link(prefix,prefixLink),"create Wine prefix symlink fixture");
+    RuntimeCapabilities linkedPrefix=caps; linkedPrefix.winePrefix=prefixLink;
+    check(!UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(exe),linkedPrefix).supported,"reject symlinked Wine prefix");
     const QString protonData=temp.filePath("proton-compatdata"); check(QDir().mkpath(protonData),"create Proton compatibility data fixture");
     RuntimeCapabilities protonCaps; protonCaps.proton="/opt/steam/proton"; protonCaps.protonDataPath=QFileInfo(protonData).canonicalFilePath();
     const auto protonPlan=UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(exe),protonCaps);
     check(protonPlan.supported&&protonPlan.backend==RuntimeBackend::Proton,"Proton requires configured data path");
     check(protonPlan.environment.value("STEAM_COMPAT_DATA_PATH")==QFileInfo(protonData).canonicalFilePath(),"Proton compatibility data path propagated");
+    const QString protonLink=temp.filePath("proton-data-symlink"); check(QFile::link(protonData,protonLink),"create Proton data symlink fixture");
+    RuntimeCapabilities linkedProton=protonCaps; linkedProton.protonDataPath=protonLink;
+    check(!UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(exe),linkedProton).supported,"reject symlinked Proton compatibility data");
     const QString msi=temp.filePath("sample.msi"); check(write(msi,QByteArray::fromHex("d0cf11e0a1b11ae1")+QByteArray(32,'x')),"MSI fixture");
     check(UniversalAppEngine::detectFormat(msi)==ApplicationFormat::WindowsInstaller,"MSI compound-file signature");
     const auto msiPlan=UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(msi),caps);
