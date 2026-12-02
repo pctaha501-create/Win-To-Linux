@@ -28,7 +28,10 @@ int main(int argc,char **argv){
  const QString apps=dataHome+QStringLiteral("/applications");const QString flatpakApps=dataHome+QStringLiteral("/flatpak/exports/share/applications");const QString customData=home+QStringLiteral("/custom-share");const QString customApps=customData+QStringLiteral("/applications");const QString work=home+QStringLiteral("/working-directory");
  const QString bin=home+QStringLiteral("/bin");const QString log=home+QStringLiteral("/launch.log");
  if(!QDir().mkpath(apps)||!QDir().mkpath(flatpakApps)||!QDir().mkpath(customApps)||!QDir().mkpath(work)||!QDir().mkpath(bin)){qCritical()<<"Could not create test directory tree.";return 1;}
- qputenv("HOME",home.toLocal8Bit());qputenv("XDG_DATA_HOME",dataHome.toLocal8Bit());qputenv("XDG_DATA_DIRS",customData.toLocal8Bit());qputenv("XDG_CONFIG_HOME",(home+QStringLiteral("/.config")).toLocal8Bit());
+ qputenv("HOME",home.toLocal8Bit());
+ const QString defaultWinePrefix=home+QStringLiteral("/.wine");
+ if(!QDir().mkpath(defaultWinePrefix)||!writeFile(defaultWinePrefix+QStringLiteral("/system.reg"),QByteArray("WINE REGISTRY Version 2")))return 1;
+ qunsetenv("WINEPREFIX");qputenv("XDG_DATA_HOME",dataHome.toLocal8Bit());qputenv("XDG_DATA_DIRS",customData.toLocal8Bit());qputenv("XDG_CONFIG_HOME",(home+QStringLiteral("/.config")).toLocal8Bit());
  const QByteArray oldPath=qgetenv("PATH");qputenv("PATH",QFile::encodeName(bin)+QByteArray(":")+oldPath);qputenv("WTL_LAUNCH_LOG",log.toLocal8Bit());
  QGuiApplication app(argc,argv);QCoreApplication::setApplicationName(QStringLiteral("Win-To-Linux-launch-test"));QCoreApplication::setOrganizationName(QStringLiteral("Win-To-Linux-tests"));
  QSettings persistentSettings;persistentSettings.clear();persistentSettings.sync();
@@ -123,8 +126,9 @@ int main(int argc,char **argv){
  ok &= expect(!system.launchDesktopFile(missing),"reject a desktop entry with unavailable TryExec");
  ok &= expect(system.status().contains(QStringLiteral("TryExec")),"report missing TryExec reason");
  const QString exePath=home+QStringLiteral("/sample.exe");const QString msiPath=home+QStringLiteral("/sample.msi");const QString invalidPath=home+QStringLiteral("/sample.txt");
- ok &= expect(writeFile(exePath,QByteArray("MZ")),"create fake Windows executable file");
- ok &= expect(writeFile(msiPath,QByteArray("MSI")),"create fake Windows installer file");
+ QByteArray peFixture(0x80,'\0');peFixture[0]='M';peFixture[1]='Z';peFixture[0x3c]=0x40;peFixture[0x40]='P';peFixture[0x41]='E';
+ ok &= expect(writeFile(exePath,peFixture),"create structurally valid PE executable fixture");
+ ok &= expect(writeFile(msiPath,QByteArray::fromHex("d0cf11e0a1b11ae1")),"create MSI compound-file signature fixture");
  ok &= expect(writeFile(invalidPath,QByteArray("text")),"create invalid Windows file fixture");
  ok &= expect(system.wineAvailable(),"discover fake Wine executable from PATH");
  QFile::remove(log);
@@ -132,6 +136,7 @@ int main(int argc,char **argv){
  timer.restart();while(!QFileInfo::exists(log)&&timer.elapsed()<2500)QThread::msleep(10);
  QString wineOutput=readText(log);
  ok &= expect(wineOutput.contains(QStringLiteral("cwd=%1\n").arg(QFileInfo(home).canonicalFilePath())),"launch Wine with the current user's home as working directory");
+ ok &= expect(wineOutput.contains(QStringLiteral("prefix=%1\n").arg(QFileInfo(defaultWinePrefix).canonicalFilePath())),"launch Windows apps inside the validated default Wine prefix");
  ok &= expect(wineOutput.contains(QStringLiteral("arg=<%1>").arg(QFileInfo(exePath).canonicalFilePath())),"pass canonical .exe path as a single Wine argument");
  QFile::remove(log);
  ok &= expect(system.launchWindowsFile(msiPath),"launch an existing .msi through fake Wine");
@@ -139,6 +144,10 @@ int main(int argc,char **argv){
  wineOutput=readText(log);
  ok &= expect(wineOutput.contains(QStringLiteral("arg=<msiexec>\narg=</i>\narg=<%1>").arg(QFileInfo(msiPath).canonicalFilePath())),"launch MSI through wine msiexec /i with a canonical path");
  ok &= expect(!system.launchWindowsFile(invalidPath),"reject non-EXE/MSI files before invoking Wine");
+ const QString linkedExe=home+QStringLiteral("/linked.exe");
+ if(QFile::link(exePath,linkedExe))ok &= expect(!system.launchWindowsFile(linkedExe),"reject symlinked Windows executables");
+ const QString fakePe=home+QStringLiteral("/fake.exe");ok &= expect(writeFile(fakePe,QByteArray("MZ")),"create invalid PE fixture");
+ ok &= expect(!system.launchWindowsFile(fakePe),"reject MZ files without a valid PE header");
  QFile::remove(log);
  ok &= expect(system.launchTerminal(),"launch an installed terminal emulator from PATH");
  timer.restart();while(!QFileInfo::exists(log)&&timer.elapsed()<2500)QThread::msleep(10);
