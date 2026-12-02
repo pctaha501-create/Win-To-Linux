@@ -1,4 +1,4 @@
-name: Universal app engine CI
+name: NoEmolaturOS Universal App Engine CI
 
 on:
   push:
@@ -39,6 +39,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: noemolaturos-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   engine-tests:
     runs-on: ubuntu-24.04
@@ -50,9 +54,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends cmake ninja-build qt6-base-dev qt6-declarative-dev
       - name: Configure
-        run: cmake -S . -B "$RUNNER_TEMP/wtl-engine-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+        run: cmake -S . -B "$RUNNER_TEMP/noemolaturos-engine-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
       - name: Build universal app engine tests
-        run: cmake --build "$RUNNER_TEMP/wtl-engine-build" --target wtl-universal-app-engine-test wtl-universal-application-controller-test wtl-wine-prefix-controller-test wtl-system-info-launch-test --parallel 2
+        run: cmake --build "$RUNNER_TEMP/noemolaturos-engine-build" --target wtl-universal-app-engine-test wtl-universal-application-controller-test wtl-wine-prefix-controller-test wtl-system-info-launch-test --parallel 2
       - name: Run universal app engine tests
-        run: ctest --test-dir "$RUNNER_TEMP/wtl-engine-build" --output-on-failure -R '^wtl-universal-(app-engine|application-controller)-test$|^wtl-wine-prefix-controller-test$|^wtl-system-info-launch-test$'
+        run: ctest --test-dir "$RUNNER_TEMP/noemolaturos-engine-build" --output-on-failure -R '^wtl-universal-(app-engine|application-controller)-test$|^wtl-wine-prefix-controller-test$|^wtl-system-info-launch-test$'
 

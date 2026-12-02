@@ -65,10 +65,10 @@ while :; do
 done
 
 install -d "$TARGET/var/lib/win-to-linux" "$TARGET/var/lib/dbus" "$TARGET/dev" "$TARGET/proc" "$TARGET/sys" "$TARGET/run" "$TARGET/tmp" "$TARGET/boot"
-printf 'win-to-linux\n' > "$TARGET/etc/hostname"
+printf 'noemolaturos\n' > "$TARGET/etc/hostname"
 cat > "$TARGET/etc/hosts" <<'HOSTS'
 127.0.0.1 localhost
-127.0.1.1 win-to-linux
+127.0.1.1 noemolaturos
 ::1 localhost ip6-localhost ip6-loopback
 HOSTS
 : > "$TARGET/etc/machine-id"
@@ -80,7 +80,7 @@ FSTAB
 cat > "$TARGET/etc/os-release" <<OSREL
 NAME="NoEmolaturOS"
 PRETTY_NAME="NoEmolaturOS 0.2 (Noble base)"
-ID=win-to-linux
+ID=noemolaturos
 ID_LIKE="ubuntu debian"
 VERSION_ID="0.2"
 VERSION="0.2"
@@ -125,7 +125,7 @@ bash "$ROOT/os/scripts/test-rootfs.sh" "$TARGET"
 # Configure the target's graphical login. This only writes inside TARGET.
 install -d -m 0755 "$TARGET/etc/lightdm/lightdm.conf.d" "$TARGET/etc/X11"
 printf '%s\n' '/usr/sbin/lightdm' > "$TARGET/etc/X11/default-display-manager"
-cat > "$TARGET/etc/lightdm/lightdm.conf.d/50-win-to-linux.conf" <<'LIGHTDM'
+cat > "$TARGET/etc/lightdm/lightdm.conf.d/50-noemolaturos.conf" <<'LIGHTDM'
 [Seat:*]
 greeter-session=lightdm-gtk-greeter
 user-session=xfce

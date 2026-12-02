@@ -4,7 +4,7 @@ Stage 3 extends the standalone Noble rootfs with a distribution kernel, matching
 
 ## Build output
 
-- `win-to-linux-noble-amd64.qcow2`: sparse 8 GiB virtual disk in compressed QCOW2 form.
+- `noemolaturos-noble-amd64.qcow2`: sparse 8 GiB virtual disk in compressed QCOW2 form.
 - GPT: BIOS boot + FAT32 EFI System Partition + ext4 root.
 - GRUB targets: `i386-pc` and `x86_64-efi`.
 - Kernel and initramfs generated from packages installed inside the target root.
@@ -14,9 +14,9 @@ Stage 3 extends the standalone Noble rootfs with a distribution kernel, matching
 
 ```sh
 sudo apt-get install qemu-utils qemu-system-x86 ovmf grub-common grub2-common grub-pc-bin grub-efi-amd64-bin dosfstools mtools fdisk e2fsprogs
-sudo bash os/scripts/build-boot-image.sh os/out/rootfs out/win-to-linux-noble-amd64.qcow2
-sudo bash os/scripts/test-boot-image.sh out/win-to-linux-noble-amd64.qcow2
-sudo bash os/scripts/test-uefi-boot-image.sh out/win-to-linux-noble-amd64.qcow2
+sudo bash os/scripts/build-boot-image.sh os/out/rootfs out/noemolaturos-noble-amd64.qcow2
+sudo bash os/scripts/test-boot-image.sh out/noemolaturos-noble-amd64.qcow2
+sudo bash os/scripts/test-uefi-boot-image.sh out/noemolaturos-noble-amd64.qcow2
 ```
 
 CI runs independent QEMU TCG boots using SeaBIOS and OVMF UEFI firmware. Both tests must reach Linux userspace before the bootable disk artifact is published. The host's own GRUB, kernel, partitions, display manager and running session are never modified.

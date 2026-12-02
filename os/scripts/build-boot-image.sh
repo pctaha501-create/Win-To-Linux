@@ -4,8 +4,8 @@ set -Eeuo pipefail
 ROOTFS="${1:?usage: build-boot-image.sh ROOTFS_DIR OUTPUT.qcow2}"
 OUTPUT="${2:?usage: build-boot-image.sh ROOTFS_DIR OUTPUT.qcow2}"
 DISK_SIZE="${WTL_DISK_SIZE:-8G}"
-WORK="${WTL_BOOT_WORK:-$(dirname "$OUTPUT")/wtl-boot-work}"
-RAW="$WORK/win-to-linux.raw"
+WORK="${WTL_BOOT_WORK:-$(dirname "$OUTPUT")/noemolaturos-boot-work}"
+RAW="$WORK/noemolaturos.raw"
 MNT="$WORK/mnt"
 LOOP=""
 cleanup() {
@@ -40,8 +40,8 @@ udevadm settle
 P2="${LOOP}p2"; P3="${LOOP}p3"
 for i in {1..20}; do [[ -b "$P3" ]] && break; sleep 0.25; done
 [[ -b "$P2" && -b "$P3" ]] || fail "partition devices did not appear for $LOOP"
-mkfs.vfat -F 32 -n WTL_EFI "$P2"
-mkfs.ext4 -F -L WTL_ROOT "$P3"
+mkfs.vfat -F 32 -n NOEMO_EFI "$P2"
+mkfs.ext4 -F -L NOEMO_ROOT "$P3"
 mount "$P3" "$MNT"
 mkdir -p "$MNT/boot/efi" "$MNT/boot/grub"
 mount "$P2" "$MNT/boot/efi"
@@ -79,7 +79,7 @@ chroot "$MNT" grub-install --target=i386-pc --recheck "$LOOP"
 chroot "$MNT" grub-install --target=x86_64-efi --efi-directory=/boot/efi --boot-directory=/boot --removable --no-nvram
 chroot "$MNT" systemctl --root=/ set-default graphical.target
 chroot "$MNT" systemctl --root=/ enable serial-getty@ttyS0.service
-printf 'Win-To-Linux 0.3\n' > "$MNT/etc/issue"
+printf 'NoEmolaturOS 0.2\n' > "$MNT/etc/issue"
 printf 'PASS: BIOS and UEFI bootloaders installed; kernel and initramfs present\n'
 
 for p in run sys proc dev/pts dev; do mountpoint -q "$MNT/$p" && umount -lf "$MNT/$p"; done

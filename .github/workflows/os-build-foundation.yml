@@ -1,4 +1,4 @@
-name: OS build foundation
+name: NoEmolaturOS OS build foundation
 
 on:
   push:
@@ -11,9 +11,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: noemolaturos-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate-and-inventory:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Validate OS manifests, lock and scripts
@@ -21,11 +26,11 @@ jobs:
       - name: Test DEB metadata inspection
         run: bash ./os/scripts/test-package-tools.sh
       - name: Capture build-host inventory
-        run: bash ./os/scripts/inventory-host.sh "$RUNNER_TEMP/wtl-host-inventory"
+        run: bash ./os/scripts/inventory-host.sh "$RUNNER_TEMP/noemolaturos-build-host-inventory"
       - uses: actions/upload-artifact@v4
         with:
           name: wtl-build-host-inventory
-          path: ${{ runner.temp }}/wtl-host-inventory/
+          path: ${{ runner.temp }}/noemolaturos-build-host-inventory/
           retention-days: 7
 
   build-rootfs:
@@ -39,9 +44,9 @@ jobs:
           sudo apt-get install -y --no-install-recommends mmdebstrap ca-certificates cmake ninja-build qt6-base-dev qt6-declarative-dev qt6-wayland qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-dialogs qml6-module-qtquick-window qml6-module-qtquick-templates qml6-module-qtqml qml6-module-qtqml-models qml6-module-qtqml-workerscript
       - name: Build and test NoEmolaturOS Qt desktop shell
         run: |
-          cmake -S . -B "$RUNNER_TEMP/wtl-shell-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
-          cmake --build "$RUNNER_TEMP/wtl-shell-build" --parallel 2
-          ctest --test-dir "$RUNNER_TEMP/wtl-shell-build" --output-on-failure
+          cmake -S . -B "$RUNNER_TEMP/noemolaturos-shell-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          cmake --build "$RUNNER_TEMP/noemolaturos-shell-build" --parallel 2
+          ctest --test-dir "$RUNNER_TEMP/noemolaturos-shell-build" --output-on-failure
       - name: Build snapshot-locked standalone root filesystem
         env:
           WTL_SUITE: noble
@@ -51,24 +56,24 @@ jobs:
         run: sudo --preserve-env=WTL_SUITE,WTL_ARCH,WTL_SNAPSHOT,WTL_MIRROR bash ./os/scripts/build-rootfs.sh
       - name: Install NoEmolaturOS Qt shell into target
         run: |
-          sudo bash ./os/scripts/install-desktop-shell.sh os/out/rootfs "$RUNNER_TEMP/wtl-shell-build"
+          sudo bash ./os/scripts/install-desktop-shell.sh os/out/rootfs "$RUNNER_TEMP/noemolaturos-shell-build"
           sudo bash ./os/scripts/test-desktop-shell.sh os/out/rootfs
       - name: Verify target root filesystem
         run: bash ./os/scripts/test-rootfs.sh os/out/rootfs
       - name: Package normalized rootfs artifact
         run: |
           epoch="$(date -u -d '2026-12-01 00:00:00' +%s)"
-          archive="$RUNNER_TEMP/win-to-linux-rootfs-noble-amd64.tar.gz"
+          archive="$RUNNER_TEMP/noemolaturos-rootfs-noble-amd64.tar.gz"
           sudo tar --sort=name --mtime="@${epoch}" --owner=0 --group=0 --numeric-owner -I 'gzip -n' -cf "$archive" -C os/out rootfs
           sudo chmod 0644 "$archive"
           sha256sum "$archive" | tee "$archive.sha256"
           cp os/out/rootfs/var/lib/win-to-linux/build-manifest.json "$RUNNER_TEMP/rootfs-build-manifest.json"
       - uses: actions/upload-artifact@v4
         with:
-          name: win-to-linux-rootfs-noble-amd64
+          name: noemolaturos-rootfs-noble-amd64
           path: |
-            ${{ runner.temp }}/win-to-linux-rootfs-noble-amd64.tar.gz
-            ${{ runner.temp }}/win-to-linux-rootfs-noble-amd64.tar.gz.sha256
+            ${{ runner.temp }}/noemolaturos-rootfs-noble-amd64.tar.gz
+            ${{ runner.temp }}/noemolaturos-rootfs-noble-amd64.tar.gz.sha256
             ${{ runner.temp }}/rootfs-build-manifest.json
           if-no-files-found: error
           compression-level: 0
@@ -83,7 +88,7 @@ jobs:
       - name: Download standalone target rootfs
         uses: actions/download-artifact@v4
         with:
-          name: win-to-linux-rootfs-noble-amd64
+          name: noemolaturos-rootfs-noble-amd64
           path: ${{ runner.temp }}/rootfs-artifact
       - name: Install boot image and emulator tooling
         run: |
@@ -92,24 +97,24 @@ jobs:
       - name: Extract root filesystem artifact
         run: |
           mkdir -p "$RUNNER_TEMP/rootfs"
-          sudo tar -xzf "$RUNNER_TEMP/rootfs-artifact/win-to-linux-rootfs-noble-amd64.tar.gz" -C "$RUNNER_TEMP/rootfs"
+          sudo tar -xzf "$RUNNER_TEMP/rootfs-artifact/noemolaturos-rootfs-noble-amd64.tar.gz" -C "$RUNNER_TEMP/rootfs"
           sudo chmod -R u+rwX "$RUNNER_TEMP/rootfs/rootfs"
       - name: Build BIOS and UEFI bootable disk image
         run: |
-          sudo WTL_DISK_SIZE=8G bash ./os/scripts/build-boot-image.sh "$RUNNER_TEMP/rootfs/rootfs" "$RUNNER_TEMP/win-to-linux-noble-amd64.qcow2"
-          sudo chmod 0644 "$RUNNER_TEMP/win-to-linux-noble-amd64.qcow2"*
+          sudo WTL_DISK_SIZE=8G bash ./os/scripts/build-boot-image.sh "$RUNNER_TEMP/rootfs/rootfs" "$RUNNER_TEMP/noemolaturos-noble-amd64.qcow2"
+          sudo chmod 0644 "$RUNNER_TEMP/noemolaturos-noble-amd64.qcow2"*
       - name: Boot image in QEMU (BIOS)
         run: |
-          sudo bash ./os/scripts/test-boot-image.sh "$RUNNER_TEMP/win-to-linux-noble-amd64.qcow2" "$RUNNER_TEMP/qemu-bios-boot.log"
+          sudo bash ./os/scripts/test-boot-image.sh "$RUNNER_TEMP/noemolaturos-noble-amd64.qcow2" "$RUNNER_TEMP/qemu-bios-boot.log"
       - name: Boot image in QEMU (UEFI with OVMF)
         run: |
-          sudo bash ./os/scripts/test-uefi-boot-image.sh "$RUNNER_TEMP/win-to-linux-noble-amd64.qcow2" "$RUNNER_TEMP/qemu-uefi-boot.log"
+          sudo bash ./os/scripts/test-uefi-boot-image.sh "$RUNNER_TEMP/noemolaturos-noble-amd64.qcow2" "$RUNNER_TEMP/qemu-uefi-boot.log"
       - uses: actions/upload-artifact@v4
         with:
-          name: win-to-linux-bootable-disk-noble-amd64
+          name: noemolaturos-bootable-disk-noble-amd64
           path: |
-            ${{ runner.temp }}/win-to-linux-noble-amd64.qcow2
-            ${{ runner.temp }}/win-to-linux-noble-amd64.qcow2.sha256
+            ${{ runner.temp }}/noemolaturos-noble-amd64.qcow2
+            ${{ runner.temp }}/noemolaturos-noble-amd64.qcow2.sha256
             ${{ runner.temp }}/qemu-bios-boot.log
             ${{ runner.temp }}/qemu-uefi-boot.log
           if-no-files-found: error

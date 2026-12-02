@@ -12,10 +12,10 @@ command -v cmake >/dev/null 2>&1 || fail "cmake is required"
 DESTDIR="$ROOTFS" cmake --install "$BUILD_DIR" --prefix /usr
 
 install -d -m 0755 "$ROOTFS/usr/bin" "$ROOTFS/etc/xdg/autostart"
-cat > "$ROOTFS/usr/bin/win-to-linux-desktop-session" <<'LAUNCHER'
+cat > "$ROOTFS/usr/bin/noemolaturos-desktop-session" <<'LAUNCHER'
 #!/usr/bin/env bash
 set -u
-# This wrapper runs only inside the Win-To-Linux XFCE target session.
+# This wrapper runs only inside the NoEmolaturOS XFCE target session.
 if command -v xfce4-panel >/dev/null 2>&1; then
   xfce4-panel --quit >/dev/null 2>&1 || true
 fi
@@ -27,17 +27,17 @@ if command -v xfce4-panel >/dev/null 2>&1; then
 fi
 exit "$status"
 LAUNCHER
-chmod 0755 "$ROOTFS/usr/bin/win-to-linux-desktop-session"
-cat > "$ROOTFS/etc/xdg/autostart/win-to-linux-shell.desktop" <<'DESKTOP'
+chmod 0755 "$ROOTFS/usr/bin/noemolaturos-desktop-session"
+cat > "$ROOTFS/etc/xdg/autostart/noemolaturos-shell.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
-Name=Win-To-Linux Desktop Shell
-Comment=Start the Win-To-Linux desktop workspace
-Exec=/usr/bin/win-to-linux-desktop-session
+Name=NoEmolaturOS Desktop
+Comment=Start the NoEmolaturOS desktop workspace
+Exec=/usr/bin/noemolaturos-desktop-session
 TryExec=/usr/bin/win-to-linux
 Terminal=false
 OnlyShowIn=XFCE;
 X-GNOME-Autostart-enabled=true
 DESKTOP
-chmod 0644 "$ROOTFS/etc/xdg/autostart/win-to-linux-shell.desktop"
-echo "PASS: Win-To-Linux Qt shell installed and registered for the target XFCE session"
+chmod 0644 "$ROOTFS/etc/xdg/autostart/noemolaturos-shell.desktop"
+echo "PASS: NoEmolaturOS Qt shell installed and registered for the target XFCE session"

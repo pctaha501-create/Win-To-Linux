@@ -1,4 +1,4 @@
-# Runtime seed for a standalone Win-To-Linux Noble root.
+# Runtime seed for a standalone NoEmolaturOS Noble root.
 apt
 dpkg
 systemd
@@ -65,7 +65,7 @@ x11-xserver-utils
 xvfb
 x11-utils
 
-# Qt 6 runtime and QML modules required by the Win-To-Linux desktop shell
+# Qt 6 runtime and QML modules required by the NoEmolaturOS desktop shell
 qt6-qpa-plugins
 qml6-module-qtqml
 qml6-module-qtqml-models

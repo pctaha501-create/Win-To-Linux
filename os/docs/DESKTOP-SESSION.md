@@ -8,7 +8,7 @@ The shell is built and tested on the Ubuntu Noble GitHub Actions runner, then in
 
 1. LightDM authenticates the user.
 2. XFCE starts its window manager, session services and desktop.
-3. The scoped XFCE autostart entry runs /usr/bin/win-to-linux-desktop-session.
+3. The scoped XFCE autostart entry runs /usr/bin/noemolaturos-desktop-session.
 4. The wrapper hides the XFCE panel and launches /usr/bin/win-to-linux --fullscreen.
 5. If the shell exits, the wrapper attempts to restore the XFCE panel; XFCE remains available for recovery.
 

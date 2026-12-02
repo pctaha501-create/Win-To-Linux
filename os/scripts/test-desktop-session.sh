@@ -11,7 +11,7 @@ done
 [[ -x "$TARGET/usr/bin/xfce4-session" ]] || fail "XFCE session executable missing"
 [[ -x "$TARGET/usr/sbin/lightdm" ]] || fail "LightDM executable missing"
 [[ -f "$TARGET/usr/share/xsessions/xfce.desktop" ]] || fail "XFCE X session descriptor missing"
-[[ -f "$TARGET/etc/lightdm/lightdm.conf.d/50-win-to-linux.conf" ]] || fail "Win-To-Linux LightDM configuration missing"
+[[ -f "$TARGET/etc/lightdm/lightdm.conf.d/50-noemolaturos.conf" ]] || fail "NoEmolaturOS LightDM configuration missing"
 grep -q '^/usr/sbin/lightdm$' "$TARGET/etc/X11/default-display-manager" || fail "default display manager is not LightDM"
 [[ -L "$TARGET/etc/systemd/system/default.target" ]] || fail "systemd default target link missing"
 [[ "$(readlink "$TARGET/etc/systemd/system/default.target")" == *graphical.target ]] || fail "default systemd target is not graphical.target"
