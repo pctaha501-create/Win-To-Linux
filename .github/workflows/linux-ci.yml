@@ -51,7 +51,7 @@ jobs:
       - name: Verify CLI version metadata
         run: |
           ./build/src/app/win-to-linux --version >"$RUNNER_TEMP/version.txt" 2>&1
-          grep -q '^Win-To-Linux 0.2.0$' "$RUNNER_TEMP/version.txt"
+          grep -q '^NoEmolaturOS 0.2.0$' "$RUNNER_TEMP/version.txt"
           ./build/src/app/win-to-linux --help >"$RUNNER_TEMP/help.txt" 2>&1
           grep -q "Usage: Winux11 \[OPTION\]" "$RUNNER_TEMP/help.txt"
           grep -q -- "--diagnostic-report" "$RUNNER_TEMP/help.txt"
@@ -105,7 +105,7 @@ jobs:
           "$RUNNER_TEMP/wtl-install/bin/win-to-linux-verify-vm" >"$RUNNER_TEMP/installed-vm-verifier.txt" 2>&1
           grep -q 'Win-To-Linux VM diagnostics (read-only)' "$RUNNER_TEMP/installed-vm-verifier.txt"
           grep -q 'RESULT: Preview is blocked' "$RUNNER_TEMP/installed-vm-verifier.txt"
-          "$RUNNER_TEMP/wtl-install/bin/Winux11" --version 2>&1 | grep -q '^Win-To-Linux 0.2.0$'
+          "$RUNNER_TEMP/wtl-install/bin/Winux11" --version 2>&1 | grep -q '^NoEmolaturOS 0.2.0$'
           test -x "$RUNNER_TEMP/wtl-install/bin/win-to-linux-isolated-preview"
           test -x "$RUNNER_TEMP/wtl-install/bin/win-to-linux-standalone-session"
           test -x "$RUNNER_TEMP/wtl-install/bin/capture-xwayland-env.sh"
