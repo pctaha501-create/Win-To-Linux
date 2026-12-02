@@ -36,7 +36,6 @@ int main(int argc, char **argv) {
     check(write(jar,zipWithEntry("META-INF/MANIFEST.MF")),"JAR ZIP fixture");
     check(write(flatpak,QByteArray("flatpak",7)+QByteArray(256,'f')),"Flatpak bundle magic fixture"); check(write(fakeFlatpak,QByteArray("not-flatpak",11)+QByteArray(256,'f')),"invalid Flatpak lookalike fixture");
     check(write(snap,QByteArray::fromHex("68737173")+QByteArray(128,'s')),"Snap SquashFS fixture"); check(write(fakeSnap,QByteArray::fromHex("68737173")+QByteArray(128,'s')),"generic SquashFS lookalike fixture");
-    check(write(snap,QByteArray::fromHex("68737173")+QByteArray(128,'s')),"Snap SquashFS fixture");
     check(write(msiDoc,QByteArray::fromHex("d0cf11e0a1b11ae1")+QByteArray(128,'d')),"OLE document lookalike fixture");
     check(write(py,QByteArray::fromHex("23212f7573722f62696e2f656e7620707974686f6e330a7072696e7428276f6b27290a")),"Python fixture");
     check(write(sh,QByteArray::fromHex("23212f62696e2f73680a6563686f206f6b0a")),"shell fixture");
@@ -53,7 +52,6 @@ int main(int argc, char **argv) {
     check(UniversalAppEngine::detectFormat(badApk)==ApplicationFormat::Unknown,"reject ZIP APK without AndroidManifest");
     check(UniversalAppEngine::detectFormat(snap)==ApplicationFormat::SnapPackage,"Snap extension and SquashFS signature");
     check(UniversalAppEngine::detectFormat(fakeSnap)==ApplicationFormat::Unknown,"reject generic SquashFS as Snap");
-    check(UniversalAppEngine::detectFormat(snap)==ApplicationFormat::SnapPackage,"recognize Snap SquashFS package");
     check(UniversalAppEngine::detectFormat(flatpak)==ApplicationFormat::FlatpakBundle,"validate Flatpak bundle magic");
     check(UniversalAppEngine::detectFormat(fakeFlatpak)==ApplicationFormat::Unknown,"reject invalid Flatpak magic");
     check(UniversalAppEngine::detectFormat(jar)==ApplicationFormat::JavaArchive,"JAR ZIP signature");
@@ -64,7 +62,7 @@ int main(int argc, char **argv) {
     check(UniversalAppEngine::detectFormat(app2)==ApplicationFormat::AppImage,"AppImage type 2 signature");
     check(UniversalAppEngine::detectFormat(fakeApp)==ApplicationFormat::NativeElf,"do not trust AppImage filename extension");
     const QString prefix=temp.filePath("isolated-prefix"); check(QDir().mkpath(prefix),"create isolated Wine prefix fixture"); check(write(QDir(prefix).filePath("system.reg"),"WINE REGISTRY Version 2"),"Wine prefix registry fixture");
-    RuntimeCapabilities caps; caps.wine="/usr/bin/wine"; caps.winePrefix=QFileInfo(prefix).canonicalFilePath(); caps.aptGet="/usr/bin/apt-get"; caps.pkexec="/usr/bin/pkexec"; caps.dnf="/usr/bin/dnf"; caps.waydroid="/usr/bin/waydroid"; caps.python3="/usr/bin/python3"; caps.shell="/usr/bin/sh"; caps.flatpak="/usr/bin/flatpak"; caps.java="/usr/bin/java";
+    RuntimeCapabilities caps; caps.wine="/usr/bin/wine"; caps.winePrefix=QFileInfo(prefix).canonicalFilePath(); caps.aptGet="/usr/bin/apt-get"; caps.pkexec="/usr/bin/pkexec"; caps.dnf="/usr/bin/dnf"; caps.waydroid="/usr/bin/waydroid"; caps.python3="/usr/bin/python3"; caps.shell="/usr/bin/sh"; caps.flatpak="/usr/bin/flatpak"; caps.snap="/usr/bin/snap"; caps.java="/usr/bin/java";
     const auto windows=UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(exe),caps);
     check(windows.supported&&windows.backend==RuntimeBackend::Wine,"Wine selection");
     check(windows.arguments.size()==1&&windows.arguments.first()==QFileInfo(exe).canonicalFilePath(),"argument-safe Windows path");
