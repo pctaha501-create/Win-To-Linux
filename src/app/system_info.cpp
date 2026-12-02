@@ -1,4 +1,5 @@
 #include "system_info.h"
+#include "universal_app_engine.h"
 #include "distro_detector.h"
 #include "desktop_entry_parser.h"
 #include "session_backend.h"
@@ -358,10 +359,22 @@ bool SystemInfo::launchTerminal(){
 
 bool SystemInfo::launchWindowsFile(const QString&selectedPath){
  if(m_winePath.isEmpty()){setStatus(QStringLiteral("Wine was not found. Win-To-Linux will not install it automatically."));return false;}
- const QFileInfo info(selectedPath);const QString suffix=info.suffix().toLower();const QString path=info.canonicalFilePath();
- if(path.isEmpty()||!info.isFile()||(suffix!=QStringLiteral("exe")&&suffix!=QStringLiteral("msi"))){setStatus(QStringLiteral("Choose an existing .exe or .msi file."));return false;}
- QStringList args;
- if(suffix==QStringLiteral("msi"))args={QStringLiteral("msiexec"),QStringLiteral("/i"),path};else args={path};
- if(QProcess::startDetached(m_winePath,args,QDir::homePath())){setStatus(QStringLiteral("Started Windows file through Wine. Compatibility is not guaranteed."));return true;}
- setStatus(QStringLiteral("Wine could not start the selected file."));return false;
+ const auto application=wtl::UniversalAppEngine::inspect(selectedPath);
+ if(application.format!=wtl::ApplicationFormat::WindowsExecutable&&application.format!=wtl::ApplicationFormat::WindowsInstaller){
+  setStatus(QStringLiteral("Choose a valid Windows PE executable or MSI package; unsafe links and invalid files are rejected."));return false;
+ }
+ auto capabilities=wtl::RuntimeCapabilities::detect();
+ capabilities.wine=m_winePath;
+ if(capabilities.winePrefix.isEmpty())capabilities.winePrefix=QDir::home().filePath(QStringLiteral(".wine"));
+ const auto plan=wtl::UniversalAppEngine::planLaunch(application,capabilities);
+ if(!plan.supported){setStatus(plan.error);return false;}
+ QProcess launcher;
+ QProcessEnvironment environment=QProcessEnvironment::systemEnvironment();
+ for(auto it=plan.environment.cbegin();it!=plan.environment.cend();++it)environment.insert(it.key(),it.value());
+ launcher.setProcessEnvironment(environment);
+ launcher.setProgram(plan.program);
+ launcher.setArguments(plan.arguments);
+ launcher.setWorkingDirectory(QDir::homePath());
+ if(launcher.startDetached()){setStatus(QStringLiteral("Started Windows file through the Universal App Engine and isolated Wine prefix. Compatibility is not guaranteed."));return true;}
+ setStatus(QStringLiteral("Wine could not start the selected file: %1").arg(launcher.errorString()));return false;
 }
