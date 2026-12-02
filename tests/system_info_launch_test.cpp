@@ -143,6 +143,9 @@ int main(int argc,char **argv){
  timer.restart();while(!QFileInfo::exists(log)&&timer.elapsed()<2500)QThread::msleep(10);
  wineOutput=readText(log);
  ok &= expect(wineOutput.contains(QStringLiteral("arg=<msiexec>\narg=</i>\narg=<%1>").arg(QFileInfo(msiPath).canonicalFilePath())),"launch MSI through wine msiexec /i with a canonical path");
+ qputenv("WINEPREFIX",(home+QStringLiteral("/missing-prefix")).toLocal8Bit());
+ ok &= expect(!system.launchWindowsFile(exePath),"reject an explicitly configured invalid Wine prefix instead of silently falling back");
+ qunsetenv("WINEPREFIX");
  ok &= expect(!system.launchWindowsFile(invalidPath),"reject non-EXE/MSI files before invoking Wine");
  const QString linkedExe=home+QStringLiteral("/linked.exe");
  if(QFile::link(exePath,linkedExe))ok &= expect(!system.launchWindowsFile(linkedExe),"reject symlinked Windows executables");
