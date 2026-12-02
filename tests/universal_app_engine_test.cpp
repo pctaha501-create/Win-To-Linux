@@ -64,7 +64,7 @@ int main(int argc, char **argv) {
     check(UniversalAppEngine::detectFormat(app2)==ApplicationFormat::AppImage,"AppImage type 2 signature");
     check(UniversalAppEngine::detectFormat(fakeApp)==ApplicationFormat::NativeElf,"do not trust AppImage filename extension");
     const QString prefix=temp.filePath("isolated-prefix"); check(QDir().mkpath(prefix),"create isolated Wine prefix fixture"); check(write(QDir(prefix).filePath("system.reg"),"WINE REGISTRY Version 2"),"Wine prefix registry fixture");
-    RuntimeCapabilities caps; caps.wine="/usr/bin/wine"; caps.winePrefix=QFileInfo(prefix).canonicalFilePath(); caps.aptGet="/usr/bin/apt-get"; caps.pkexec="/usr/bin/pkexec"; caps.dnf="/usr/bin/dnf"; caps.waydroid="/usr/bin/waydroid"; caps.python3="/usr/bin/python3"; caps.shell="/usr/bin/sh"; caps.flatpak="/usr/bin/flatpak"; caps.java="/usr/bin/java";
+    RuntimeCapabilities caps; caps.wine="/usr/bin/wine"; caps.winePrefix=QFileInfo(prefix).canonicalFilePath(); caps.aptGet="/usr/bin/apt-get"; caps.pkexec="/usr/bin/pkexec"; caps.dnf="/usr/bin/dnf"; caps.snap="/usr/bin/snap"; caps.waydroid="/usr/bin/waydroid"; caps.python3="/usr/bin/python3"; caps.shell="/usr/bin/sh"; caps.flatpak="/usr/bin/flatpak"; caps.java="/usr/bin/java";
     const auto windows=UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(exe),caps);
     check(windows.supported&&windows.backend==RuntimeBackend::Wine,"Wine selection");
     check(windows.arguments.size()==1&&windows.arguments.first()==QFileInfo(exe).canonicalFilePath(),"argument-safe Windows path");
