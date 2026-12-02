@@ -143,12 +143,12 @@ if [ -n "${WTL_WINE_BIN:-}" ]; then
     mkdir -m 700 "$wine_prefix"
     if [ -n "$xauthority" ] && [ -f "$xauthority" ]; then
         set +e
-        timeout 45s env DISPLAY="$xdisplay" XAUTHORITY="$xauthority" WINEPREFIX="$wine_prefix" WINEARCH=win64 WINEDEBUG=-all "$wineboot_bin" -u >"$TMP/wineboot.log" 2>&1
+        timeout 45s env DISPLAY="$xdisplay" XAUTHORITY="$xauthority" WINEPREFIX="$wine_prefix" WINEARCH=win64 WINEDEBUG=-all "$wineboot_bin" -i >"$TMP/wineboot.log" 2>&1
         wineboot_status=$?
         set -e
     else
         set +e
-        env -u XAUTHORITY DISPLAY="$xdisplay" WINEPREFIX="$wine_prefix" WINEARCH=win64 WINEDEBUG=-all timeout 45s "$wineboot_bin" -u >"$TMP/wineboot.log" 2>&1
+        env -u XAUTHORITY DISPLAY="$xdisplay" WINEPREFIX="$wine_prefix" WINEARCH=win64 WINEDEBUG=-all timeout 45s "$wineboot_bin" -i >"$TMP/wineboot.log" 2>&1
         wineboot_status=$?
         set -e
     fi
