@@ -38,7 +38,7 @@ jobs:
             install: "pacman -Sy --noconfirm gcc pkgconf qt6-base"
           - name: openSUSE
             image: opensuse/tumbleweed
-            install: "zypper --non-interactive modifyrepo --url https://download.opensuse.org/tumbleweed/repo/oss/ repo-oss && for attempt in 1 2 3 4 5; do zypper --non-interactive refresh --force && zypper --non-interactive install --no-recommends --allow-downgrade --force-resolution gcc-c++ pkgconf-pkg-config qt6-base-devel && break; [ $attempt -lt 5 ] || exit 1; sleep 10; done"
+            install: "zypper --non-interactive addrepo --no-check --refresh https://download.opensuse.org/tumbleweed/repo/oss/ repo-oss-https && zypper --non-interactive modifyrepo --disable repo-oss && for attempt in 1 2 3 4 5; do zypper --gpg-auto-import-keys --non-interactive refresh --force && zypper --gpg-auto-import-keys --non-interactive install --no-recommends --allow-downgrade --force-resolution gcc-c++ pkgconf-pkg-config qt6-base-devel && break; [ $attempt -lt 5 ] || exit 1; sleep 10; done"
     steps:
       - uses: actions/checkout@v4
       - name: Compile and run distro regression tests inside ${{matrix.image}}
