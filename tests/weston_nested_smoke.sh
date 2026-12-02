@@ -153,6 +153,8 @@ if [ -n "${WTL_WINE_BIN:-}" ]; then
         set -e
     fi
     if [ "$wineboot_status" -ne 0 ]; then cat "$TMP/wineboot.log" "$TMP/nested.log" >&2; echo "Wine prefix initialization failed (exit $wineboot_status)." >&2; exit 1; fi
+    echo "Wine prefix filesystem after initialization:"
+    find "$wine_prefix" -maxdepth 3 -printf '%y %P\n' | sort | head -80
     if [ -n "${WTL_APP_ENGINE_RUNTIME_BIN:-}" ]; then
         [ -x "$WTL_APP_ENGINE_RUNTIME_BIN" ] || { echo "WTL_APP_ENGINE_RUNTIME_BIN is not executable." >&2; exit 1; }
         notepad_source="$wine_prefix/drive_c/windows/system32/notepad.exe"
