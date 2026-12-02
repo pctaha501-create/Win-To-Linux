@@ -1,4 +1,5 @@
 #include "wine_prefix_controller.h"
+#include "universal_app_engine.h"
 
 #include <QDir>
 #include <QFileInfo>
@@ -292,27 +293,28 @@ bool WinePrefixController::launchWindowsFile(const QString &name, const QString 
         setStatus(QStringLiteral("The selected prefix failed its safety checks."));
         return false;
     }
-    const QFileInfo selected(filePath);
-    const QString canonicalFile = selected.canonicalFilePath();
-    const QString suffix = selected.suffix().toLower();
-    if (canonicalFile.isEmpty() || !selected.isFile() ||
-        (suffix != QStringLiteral("exe") && suffix != QStringLiteral("msi"))) {
-        setStatus(QStringLiteral("Choose an existing .exe or .msi file."));
+    const auto application = wtl::UniversalAppEngine::inspect(filePath);
+    if (application.format != wtl::ApplicationFormat::WindowsExecutable &&
+        application.format != wtl::ApplicationFormat::WindowsInstaller) {
+        setStatus(QStringLiteral("Choose a valid Windows PE executable or MSI package; unsafe links and invalid files are rejected."));
+        return false;
+    }
+    auto capabilities = wtl::RuntimeCapabilities::detect();
+    capabilities.wine = m_wineExecutable;
+    capabilities.winePrefix = prefixPath;
+    const auto plan = wtl::UniversalAppEngine::planLaunch(application, capabilities);
+    if (!plan.supported) {
+        setStatus(plan.error);
         return false;
     }
 
-    QStringList arguments;
-    if (suffix == QStringLiteral("msi"))
-        arguments = {QStringLiteral("msiexec"), QStringLiteral("/i"), canonicalFile};
-    else
-        arguments = {canonicalFile};
-
     QProcess launcher;
     QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
-    environment.insert(QStringLiteral("WINEPREFIX"), prefixPath);
+    for (auto it = plan.environment.cbegin(); it != plan.environment.cend(); ++it)
+        environment.insert(it.key(), it.value());
     launcher.setProcessEnvironment(environment);
-    launcher.setProgram(m_wineExecutable);
-    launcher.setArguments(arguments);
+    launcher.setProgram(plan.program);
+    launcher.setArguments(plan.arguments);
     launcher.setWorkingDirectory(QDir::homePath());
     if (!launcher.startDetached()) {
         setStatus(QStringLiteral("Wine could not start the selected file in prefix '%1'.").arg(name));
