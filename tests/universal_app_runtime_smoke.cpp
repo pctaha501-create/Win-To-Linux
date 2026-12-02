@@ -1,0 +1,41 @@
+#include "universal_app_engine.h"
+#include <QCoreApplication>
+#include <QProcess>
+#include <QProcessEnvironment>
+#include <QTextStream>
+
+int main(int argc, char **argv) {
+    QCoreApplication app(argc, argv);
+    QTextStream out(stdout), err(stderr);
+    if (argc != 2) { err << "usage: universal-app-runtime-smoke <windows-executable>\n"; return 2; }
+    const auto capabilities = wtl::RuntimeCapabilities::detect();
+    if (capabilities.wine.isEmpty() || capabilities.winePrefix.isEmpty()) {
+        err << "Wine or a valid isolated WINEPREFIX is unavailable.\n"; return 3;
+    }
+    const auto info = wtl::UniversalAppEngine::inspect(QString::fromLocal8Bit(argv[1]));
+    if (!info.valid || info.format != wtl::ApplicationFormat::WindowsExecutable) {
+        err << "The runtime fixture is not a valid Windows executable: " << info.error << "\n"; return 4;
+    }
+    const auto plan = wtl::UniversalAppEngine::planLaunch(info, capabilities);
+    if (!plan.supported || plan.backend != wtl::RuntimeBackend::Wine) {
+        err << "Universal App Engine refused the isolated Wine launch: " << plan.error << "\n"; return 5;
+    }
+    QProcess process;
+    auto environment = QProcessEnvironment::systemEnvironment();
+    for (auto it = plan.environment.cbegin(); it != plan.environment.cend(); ++it) environment.insert(it.key(), it.value());
+    process.setProcessEnvironment(environment);
+    process.setProgram(plan.program);
+    process.setArguments(plan.arguments);
+    process.start();
+    if (!process.waitForStarted(15000)) {
+        err << "Engine-launched Wine did not start: " << process.errorString() << "\n"; return 6;
+    }
+    if (process.waitForFinished(5000)) {
+        err << "Engine-launched Notepad exited before the GUI smoke window: " << process.exitCode() << "\n";
+        err << process.readAllStandardError(); return 7;
+    }
+    process.terminate();
+    if (!process.waitForFinished(2500)) { process.kill(); process.waitForFinished(2500); }
+    out << "Universal App Engine launched Wine Notepad with the selected isolated prefix and it remained alive.\n";
+    return 0;
+}

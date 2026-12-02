@@ -153,6 +153,26 @@ if [ -n "${WTL_WINE_BIN:-}" ]; then
         set -e
     fi
     if [ "$wineboot_status" -ne 0 ]; then cat "$TMP/wineboot.log" "$TMP/nested.log" >&2; echo "Wine prefix initialization failed (exit $wineboot_status)." >&2; exit 1; fi
+    if [ -n "${WTL_APP_ENGINE_RUNTIME_BIN:-}" ]; then
+        [ -x "$WTL_APP_ENGINE_RUNTIME_BIN" ] || { echo "WTL_APP_ENGINE_RUNTIME_BIN is not executable." >&2; exit 1; }
+        notepad_source="$wine_prefix/drive_c/windows/system32/notepad.exe"
+        [ -f "$notepad_source" ] || { cat "$TMP/wineboot.log" "$TMP/nested.log" >&2; echo "Wine prefix did not provide system32/notepad.exe." >&2; exit 1; }
+        cp -L -- "$notepad_source" "$TMP/engine-notepad.exe"
+        set +e
+        if [ -n "$xauthority" ] && [ -f "$xauthority" ]; then
+            timeout 30s env DISPLAY="$xdisplay" XAUTHORITY="$xauthority" WINEPREFIX="$wine_prefix" WINEDEBUG=-all "$WTL_APP_ENGINE_RUNTIME_BIN" "$TMP/engine-notepad.exe" >"$TMP/engine-runtime.log" 2>&1
+        else
+            env -u XAUTHORITY DISPLAY="$xdisplay" WINEPREFIX="$wine_prefix" WINEDEBUG=-all timeout 30s "$WTL_APP_ENGINE_RUNTIME_BIN" "$TMP/engine-notepad.exe" >"$TMP/engine-runtime.log" 2>&1
+        fi
+        engine_runtime_status=$?
+        set -e
+        if [ "$engine_runtime_status" -ne 0 ]; then
+            cat "$TMP/wineboot.log" "$TMP/engine-runtime.log" "$TMP/nested.log" >&2
+            echo "Universal App Engine Wine runtime smoke failed (exit $engine_runtime_status)." >&2
+            exit 1
+        fi
+        cat "$TMP/engine-runtime.log"
+    fi
     if [ -n "$xauthority" ] && [ -f "$xauthority" ]; then
         set +e
         timeout 15s env DISPLAY="$xdisplay" XAUTHORITY="$xauthority" WINEPREFIX="$wine_prefix" WINEDEBUG=-all "$WTL_WINE_BIN" notepad >"$TMP/wine-gui.log" 2>&1

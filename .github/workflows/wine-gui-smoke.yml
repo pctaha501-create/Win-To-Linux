@@ -3,9 +3,12 @@ name: Wine GUI compatibility smoke
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'distro/**']
     paths:
       - 'tests/weston_nested_smoke.sh'
+      - 'tests/universal_app_runtime_smoke.cpp'
+      - 'src/core/universal_app_engine.cpp'
+      - 'src/core/universal_app_engine.h'
       - '.github/workflows/wine-gui-smoke.yml'
 
 permissions:
@@ -20,10 +23,13 @@ jobs:
       - name: Install isolated Weston and Wine test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y weston wayland-utils xwayland x11-utils xauth wine wine64
+          sudo apt-get install --no-install-recommends -y weston wayland-utils xwayland x11-utils xauth wine wine64 qt6-base-dev pkg-config build-essential
+      - name: Build Universal App Engine runtime smoke executable
+        run: |
+          g++ -std=c++20 -fPIC -Isrc/core tests/universal_app_runtime_smoke.cpp src/core/universal_app_engine.cpp $(pkg-config --cflags --libs Qt6Core) -o "$RUNNER_TEMP/universal-app-runtime-smoke"
       - name: Run real Wine GUI application under nested XWayland
         run: |
           command -v wine
           command -v wineboot
           command -v wineserver
-          WTL_WINE_BIN="$(command -v wine)" WTL_WINEBOOT_BIN="$(command -v wineboot)" WTL_WINESERVER_BIN="$(command -v wineserver)" sh tests/weston_nested_smoke.sh
+          WTL_WINE_BIN="$(command -v wine)" WTL_WINEBOOT_BIN="$(command -v wineboot)" WTL_WINESERVER_BIN="$(command -v wineserver)" WTL_APP_ENGINE_RUNTIME_BIN="$RUNNER_TEMP/universal-app-runtime-smoke" sh tests/weston_nested_smoke.sh
