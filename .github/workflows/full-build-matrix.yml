@@ -51,15 +51,20 @@ jobs:
             install: "pacman -Sy --noconfirm --needed base-devel cmake ninja qt6-base qt6-declarative"
           - name: openSUSE Tumbleweed
             image: opensuse/tumbleweed
-            install: "zypper --non-interactive addrepo --no-check --refresh https://download.opensuse.org/tumbleweed/repo/oss/ repo-oss-https && zypper --non-interactive modifyrepo --disable repo-oss && for attempt in 1 2 3 4 5; do zypper --gpg-auto-import-keys --non-interactive refresh --force && zypper --gpg-auto-import-keys --non-interactive install --no-recommends --allow-downgrade --force-resolution gcc-c++ cmake ninja qt6-base-devel qt6-declarative-devel qt6-quickcontrols2-devel && break; [ $attempt -lt 5 ] || exit 1; sleep 10; done"
+            install: "zypper --non-interactive addrepo --no-check --refresh "$OPENSUSE_OSS_MIRROR" repo-oss-healthy && zypper --non-interactive modifyrepo --disable repo-oss && for attempt in 1 2 3 4 5; do zypper --gpg-auto-import-keys --non-interactive refresh --force && zypper --gpg-auto-import-keys --non-interactive install --no-recommends --allow-downgrade --force-resolution gcc-c++ cmake ninja qt6-base-devel qt6-declarative-devel qt6-quickcontrols2-devel && break; [ $attempt -lt 5 ] || exit 1; sleep 10; done"
     steps:
       - uses: actions/checkout@v4
+      - name: Select a healthy openSUSE OSS mirror
+        if: matrix.name == 'openSUSE Tumbleweed'
+        id: opensuse-mirror
+        run: python3 .github/scripts/select-opensuse-mirror.py
       - name: Build and test full application in ${{ matrix.image }}
         env:
           DISTRO_IMAGE: ${{ matrix.image }}
           DISTRO_INSTALL: ${{ matrix.install }}
+          OPENSUSE_OSS_MIRROR: ${{ steps.opensuse-mirror.outputs.url }}
         run: |
-          docker run --rm \
+          docker run --rm -e OPENSUSE_OSS_MIRROR="$OPENSUSE_OSS_MIRROR" \
             -v "$GITHUB_WORKSPACE:/src:ro" \
             -w /src \
             "$DISTRO_IMAGE" sh -lc "$DISTRO_INSTALL && cmake -S /src -B /tmp/wtl-build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON && cmake --build /tmp/wtl-build --parallel 2 && ctest --test-dir /tmp/wtl-build --timeout 45 --output-on-failure"
