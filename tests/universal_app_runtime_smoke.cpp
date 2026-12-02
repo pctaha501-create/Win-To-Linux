@@ -13,8 +13,8 @@ int main(int argc, char **argv) {
         err << "Wine or a valid isolated WINEPREFIX is unavailable.\n"; return 3;
     }
     const auto info = wtl::UniversalAppEngine::inspect(QString::fromLocal8Bit(argv[1]));
-    if (!info.valid || info.format != wtl::ApplicationFormat::WindowsExecutable) {
-        err << "The runtime fixture is not a valid Windows executable: " << info.error << "\n"; return 4;
+    if (info.path.isEmpty() || info.format != wtl::ApplicationFormat::WindowsExecutable) {
+        err << "The runtime fixture is not a recognized Windows executable: " << info.path << "\n"; return 4;
     }
     const auto plan = wtl::UniversalAppEngine::planLaunch(info, capabilities);
     if (!plan.supported || plan.backend != wtl::RuntimeBackend::Wine) {
