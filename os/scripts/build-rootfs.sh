@@ -98,4 +98,17 @@ PY
 chroot "$TARGET" /usr/bin/apt-get clean
 rm -rf "$TARGET/var/lib/apt/lists/"*
 printf 'PASS: rootfs assembled at %s (%s packages)\n' "$TARGET" "${#packages[@]}"
-bash "$ROOT/os/scripts/test-rootfs.sh" "$TARGET"
+bash "$ROOT/os/scripts/test-rootfs.sh" "$TARGETÿÿ
+# Configure the target's graphical login. This only writes inside TARGET.
+install -d -m 0755 "$TARGET/etc/lightdm/lightdm.conf.d" "$TARGET/etc/X11"
+printf '%s\n' '/usr/sbin/lightdm' > "$TARGET/etc/X11/default-display-manager"
+cat > "$TARGET/etc/lightdm/lightdm.conf.d/50-win-to-linux.conf" <<'LIGHTDM'
+[Seat:*]
+greeter-session=lightdm-gtk-greeter
+user-session=xfce
+allow-guest=false
+LIGHTDM
+systemctl --root="$TARGET" set-default graphical.target
+systemctl --root="$TARGET" enable lightdm.service
+printf 'PASS: XFCE desktop session and LightDM configured in target rootfs\n'
+bash "$ROOT/os/scripts/test-desktop-session.sh" "$TARGET"
