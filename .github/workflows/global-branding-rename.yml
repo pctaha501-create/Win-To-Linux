@@ -1,0 +1,126 @@
+name: NoEmolaturOS Global Branding Rename
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: noemulatoros-global-brand-rename
+  cancel-in-progress: false
+
+jobs:
+  rename-everywhere:
+    name: Scan and rename legacy branding
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Replace legacy names in all tracked text files and paths
+        shell: bash
+        run: |
+          python3 <<'PY'
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+
+          patterns = [
+              re.compile("winux" + "11", re.IGNORECASE),
+              re.compile("win" + "-to-" + "linux", re.IGNORECASE),
+          ]
+
+          def replace_text(value):
+              for pattern in patterns:
+                  value = pattern.sub("NoEmolaturOS", value)
+              return value
+
+          def tracked_files():
+              raw = subprocess.check_output(["git", "ls-files", "-z"])
+              return [x.decode("utf-8") for x in raw.split(b"\\0") if x]
+
+          tracked = tracked_files()
+          changed_files = 0
+          renamed_paths = []
+
+          for name in tracked:
+              path = Path(name)
+              if not path.is_file():
+                  continue
+              raw = path.read_bytes()
+              if b"\\0" in raw:
+                  continue
+              try:
+                  original = raw.decode("utf-8")
+              except UnicodeDecodeError:
+                  continue
+              updated = replace_text(original)
+              if updated != original:
+                  path.write_text(updated, encoding="utf-8", newline="")
+                  changed_files += 1
+
+          for old_name in tracked:
+              new_name = replace_text(old_name)
+              if new_name == old_name:
+                  continue
+              old_path, new_path = Path(old_name), Path(new_name)
+              if not old_path.exists():
+                  continue
+              if new_path.exists() and new_path != old_path:
+                  raise SystemExit(f"Filename collision: {old_name} -> {new_name}")
+              new_path.parent.mkdir(parents=True, exist_ok=True)
+              os.replace(old_path, new_path)
+              renamed_paths.append((old_name, new_name))
+
+          print(f"Text files updated: {changed_files}")
+          print(f"File paths renamed: {len(renamed_paths)}")
+          for old_name, new_name in renamed_paths:
+              print(f"PATH: {old_name} -> {new_name}")
+
+          # Stage all additions/deletions so the audit sees the renamed paths.
+          subprocess.check_call(["git", "add", "-A"])
+
+          remaining_paths, remaining_content = [], []
+          for name in tracked_files():
+              if any(p.search(name) for p in patterns):
+                  remaining_paths.append(name)
+              path = Path(name)
+              if not path.is_file():
+                  continue
+              raw = path.read_bytes()
+              if b"\\0" in raw:
+                  continue
+              try:
+                  value = raw.decode("utf-8")
+              except UnicodeDecodeError:
+                  continue
+              if any(p.search(value) for p in patterns):
+                  remaining_content.append(name)
+
+          if remaining_paths or remaining_content:
+              print("Legacy branding remains.")
+              print("Paths:", remaining_paths)
+              print("Contents:", remaining_content)
+              raise SystemExit(1)
+
+          print("PASS: no legacy branding remains in tracked text files or paths.")
+          PY
+
+      - name: Validate patch formatting
+        run: git diff --cached --check
+
+      - name: Commit global rename
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [[ -n "$(git status --porcelain)" ]]; then
+            git commit -m "chore: replace all legacy branding with NoEmolaturOS"
+            git push
+          else
+            echo "No legacy branding found; repository is already clean."
+          fi
