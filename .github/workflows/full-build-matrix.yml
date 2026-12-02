@@ -51,7 +51,7 @@ jobs:
             install: "pacman -Sy --noconfirm --needed base-devel cmake ninja qt6-base qt6-declarative"
           - name: openSUSE Tumbleweed
             image: opensuse/tumbleweed
-            install: "zypper --non-interactive addrepo --no-check --refresh "$OPENSUSE_OSS_MIRROR" repo-oss-healthy && zypper --non-interactive modifyrepo --disable repo-oss && for attempt in 1 2 3 4 5; do zypper --gpg-auto-import-keys --non-interactive refresh --force && zypper --gpg-auto-import-keys --non-interactive install --no-recommends --allow-downgrade --force-resolution gcc-c++ cmake ninja qt6-base-devel qt6-declarative-devel qt6-quickcontrols2-devel && break; [ $attempt -lt 5 ] || exit 1; sleep 10; done"
+            install: "zypper --non-interactive addrepo --no-check --refresh \"$OPENSUSE_OSS_MIRROR\" repo-oss-healthy && zypper --non-interactive modifyrepo --disable repo-oss && for attempt in 1 2 3 4 5; do zypper --gpg-auto-import-keys --non-interactive refresh --force && zypper --gpg-auto-import-keys --non-interactive install --no-recommends --allow-downgrade --force-resolution gcc-c++ cmake ninja qt6-base-devel qt6-declarative-devel qt6-quickcontrols2-devel && break; [ $attempt -lt 5 ] || exit 1; sleep 10; done"
     steps:
       - uses: actions/checkout@v4
       - name: Select a healthy openSUSE OSS mirror
