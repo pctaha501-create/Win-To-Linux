@@ -9,8 +9,8 @@ ApplicationPlan command(RuntimeBackend b,const QString&p,const QStringList&a,con
 QString exe(const QString&n){return QStandardPaths::findExecutable(n);}
 bool magic(const QByteArray&d,const char*m,qsizetype n){return d.size()>=n&&d.left(n)==QByteArray(m,n);}
 QString safeFile(const QString&p){QFileInfo i(p);if(!i.exists()||!i.isFile()||i.isSymLink())return {};return i.canonicalFilePath();}
-QString interpreter(const QByteArray&h){QString l=QString::fromUtf8(h).section('\n',0,0).trimmed();if(!l.startsWith("#!"))return {};auto a=QRegularExpression("\\s+").split(l.mid(2).trimmed(),Qt::SkipEmptyParts);if(a.isEmpty())return {};QString n=a.first();if(n.endsWith("/env")&&a.size()>1)n=a.at(1);return n;}
-}}
+QString interpreter(const QByteArray&h){QString l=QString::fromUtf8(h).section('\n',0,0).trimmed();if(!l.startsWith("#!"))return {};auto a=l.mid(2).trimmed().split(QRegularExpression(R"(\s+)"),Qt::SkipEmptyParts);if(a.isEmpty())return {};QString n=a.first();if(n.endsWith("/env")&&a.size()>1)n=a.at(1);return n;}
+}
 RuntimeCapabilities RuntimeCapabilities::detect(){RuntimeCapabilities c;c.aptGet=exe("apt-get");c.dnf=exe("dnf");c.flatpak=exe("flatpak");c.snap=exe("snap");c.wine=exe("wine");c.proton=exe("proton");c.waydroid=exe("waydroid");c.shell=exe("sh");c.python3=exe("python3");c.java=exe("java");return c;}
 ApplicationDescriptor UniversalAppEngine::inspect(const QString&p){ApplicationDescriptor a;a.path=safeFile(p);if(!a.path.isEmpty()){a.format=detectFormat(a.path);a.displayName=QFileInfo(a.path).completeBaseName();}return a;}
 ApplicationFormat UniversalAppEngine::detectFormat(const QString&p){
@@ -42,7 +42,7 @@ ApplicationPlan UniversalAppEngine::planLaunch(const ApplicationDescriptor&a,con
 ApplicationPlan UniversalAppEngine::planInstall(const ApplicationDescriptor&a,const RuntimeCapabilities&c){
  QString p=safeFile(a.path);if(p.isEmpty())return unsupported("Selected package does not exist or is unsafe.");
  switch(a.format){
- case ApplicationFormat::DebianPackage:return c.aptGet.isEmpty()?unsupported("APT is required.",{"apt-get"}):command(RuntimeBackend::Apt,"pkexec",{c.aptGet,"install","-y","./"+p});
+ case ApplicationFormat::DebianPackage:return c.aptGet.isEmpty()?unsupported("APT is required.",{"apt-get"}):command(RuntimeBackend::Apt,"pkexec",{c.aptGet,"install","-y",p});
  case ApplicationFormat::RpmPackage:return c.dnf.isEmpty()?unsupported("DNF is required.",{"dnf"}):command(RuntimeBackend::Dnf,"pkexec",{c.dnf,"install","-y",p});
  case ApplicationFormat::FlatpakBundle:return c.flatpak.isEmpty()?unsupported("Flatpak is required.",{"flatpak"}):command(RuntimeBackend::Flatpak,c.flatpak,{"install","--user","--noninteractive",p});
  case ApplicationFormat::SnapPackage:return c.snap.isEmpty()?unsupported("Snap is required.",{"snap"}):command(RuntimeBackend::Snap,"pkexec",{c.snap,"install","--dangerous",p});

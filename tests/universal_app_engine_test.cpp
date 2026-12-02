@@ -4,8 +4,64 @@
 #include <QTemporaryDir>
 #include <iostream>
 using namespace wtl;
-int main(){QTemporaryDir t;if(!t.isValid())return 1;int n=0;auto ck=[&](bool v,const char*m){if(!v){std::cerr<<"FAIL: "<<m<<'\n';++n;}};auto wr=[&](QString p,QByteArray b,bool x=false){QFile f(p);if(!f.open(QIODevice::WriteOnly))return false;f.write(b);f.close();if(x)QFile::setPermissions(p,QFile::ReadOwner|QFile::WriteOwner|QFile::ExeOwner|QFile::ReadGroup|QFile::ExeGroup|QFile::ReadOther|QFile::ExeOther);return true;};
- QString deb=t.filePath("x.deb"),rpm=t.filePath("x.rpm"),exe=t.filePath("x.exe"),apk=t.filePath("x.apk"),py=t.filePath("x.py"),elf=t.filePath("x");
- ck(wr(deb,"!<arch>\ncontrol"),"DEB fixture");ck(wr(rpm,QByteArray::fromHex("edabeedb")+"payload"),"RPM fixture");ck(wr(exe,"MZ"+QByteArray(20,'x')),"EXE fixture");ck(wr(apk,"PK\x03\x04"+QByteArray(20,'x')),"APK fixture");ck(wr(py,"#!/usr/bin/env python3\nprint('ok')\n"),"Python fixture");ck(wr(elf,QByteArray("\x7f""ELF",4)+QByteArray(20,'\0'),true),"ELF fixture");
- ck(UniversalAppEngine::detectFormat(deb)==ApplicationFormat::DebianPackage,"DEB magic");ck(UniversalAppEngine::detectFormat(rpm)==ApplicationFormat::RpmPackage,"RPM magic");ck(UniversalAppEngine::detectFormat(exe)==ApplicationFormat::WindowsExecutable,"EXE magic");ck(UniversalAppEngine::detectFormat(apk)==ApplicationFormat::AndroidPackage,"APK");ck(UniversalAppEngine::detectFormat(py)==ApplicationFormat::PythonScript,"Python shebang");ck(UniversalAppEngine::detectFormat(elf)==ApplicationFormat::NativeElf,"ELF");
- RuntimeCapabilities c;c.wine="/usr/bin/wine";c.aptGet="/usr/bin/apt-get";c.dnf="/usr/bin/dnf";c.waydroid="/usr/bin/waydroid";c.python3="/usr/bin/python3";auto w=UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(exe),c);ck(w.supported&&w.backend==RuntimeBackend::Wine,"Wine selection");ck(w.arguments.size()==1&&w.arguments.first()==QFileInfo(exe).canonicalFilePath(),"argument-safe path");auto d=UniversalAppEngine::planInstall(UniversalAppEngine::inspect(deb),c);ck(d.supported&&d.backend==RuntimeBackend::Apt&&d.program=="pkexec","APT install plan");auto a=UniversalAppEngine::planInstall(UniversalAppEngine::inspect(apk),c);ck(a.supported&&a.backend==RuntimeBackend::Waydroid,"Waydroid APK plan");ck(!UniversalAppEngine::isSafeApplicationId("../escape"),"reject traversal");ck(!UniversalAppEngine::isSafeApplicationId("name;touch"),"reject shell metacharacter");ck(UniversalAppEngine::isSafeApplicationId("org.example.app"),"accept app id");ck(!UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(t.filePath("missing")),c).supported,"reject missing file");if(n)return 1;std::cout<<"PASS: universal application engine detection and runtime planning\n";return 0;}
+int main() {
+    QTemporaryDir temp;
+    if (!temp.isValid()) return 1;
+    int failures = 0;
+    auto check = [&](bool ok, const char *name) {
+        if (!ok) { std::cerr << "FAIL: " << name << '\\n'; ++failures; }
+    };
+    auto write = [&](const QString &path, const QByteArray &data, bool executable = false) {
+        QFile file(path);
+        if (!file.open(QIODevice::WriteOnly)) return false;
+        file.write(data);
+        file.close();
+        if (executable) QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner | QFile::ReadGroup | QFile::ExeGroup | QFile::ReadOther | QFile::ExeOther);
+        return true;
+    };
+    const QString deb = temp.filePath("sample.deb");
+    const QString rpm = temp.filePath("sample.rpm");
+    const QString exe = temp.filePath("sample.exe");
+    const QString apk = temp.filePath("sample.apk");
+    const QString py = temp.filePath("sample.py");
+    const QString sh = temp.filePath("sample.sh");
+    const QString elf = temp.filePath("sample-elf");
+    check(write(deb, "!<arch>\\ncontrol"), "DEB fixture");
+    check(write(rpm, QByteArray::fromHex("edabeedb") + "payload"), "RPM fixture");
+    check(write(exe, "MZ" + QByteArray(20, 'x')), "EXE fixture");
+    check(write(apk, "PK\\x03\\x04" + QByteArray(20, 'x')), "APK fixture");
+    check(write(py, "#!/usr/bin/env python3\\nprint('ok')\\n"), "Python fixture");
+    check(write(sh, "#!/bin/sh\\necho ok\\n"), "shell fixture");
+    check(write(elf, QByteArray("\\x7f" "ELF", 4) + QByteArray(20, '\\0'), true), "ELF fixture");
+    check(UniversalAppEngine::detectFormat(deb) == ApplicationFormat::DebianPackage, "DEB magic");
+    check(UniversalAppEngine::detectFormat(rpm) == ApplicationFormat::RpmPackage, "RPM magic");
+    check(UniversalAppEngine::detectFormat(exe) == ApplicationFormat::WindowsExecutable, "EXE magic");
+    check(UniversalAppEngine::detectFormat(apk) == ApplicationFormat::AndroidPackage, "APK signature");
+    check(UniversalAppEngine::detectFormat(py) == ApplicationFormat::PythonScript, "Python shebang");
+    check(UniversalAppEngine::detectFormat(sh) == ApplicationFormat::ShellScript, "POSIX shell shebang");
+    check(UniversalAppEngine::detectFormat(elf) == ApplicationFormat::NativeElf, "ELF signature");
+    RuntimeCapabilities caps;
+    caps.wine = "/usr/bin/wine";
+    caps.aptGet = "/usr/bin/apt-get";
+    caps.dnf = "/usr/bin/dnf";
+    caps.waydroid = "/usr/bin/waydroid";
+    caps.python3 = "/usr/bin/python3";
+    caps.shell = "/usr/bin/sh";
+    const auto windowsPlan = UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(exe), caps);
+    check(windowsPlan.supported && windowsPlan.backend == RuntimeBackend::Wine, "Wine selection");
+    check(windowsPlan.arguments.size() == 1 && windowsPlan.arguments.first() == QFileInfo(exe).canonicalFilePath(), "argument-safe Windows path");
+    const auto debPlan = UniversalAppEngine::planInstall(UniversalAppEngine::inspect(deb), caps);
+    check(debPlan.supported && debPlan.backend == RuntimeBackend::Apt && debPlan.program == "pkexec", "APT install plan");
+    check(debPlan.arguments.size() == 4 && debPlan.arguments.at(3) == QFileInfo(deb).canonicalFilePath(), "DEB install canonical path");
+    const auto apkPlan = UniversalAppEngine::planInstall(UniversalAppEngine::inspect(apk), caps);
+    check(apkPlan.supported && apkPlan.backend == RuntimeBackend::Waydroid, "Waydroid APK plan");
+    const auto shellPlan = UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(sh), caps);
+    check(shellPlan.supported && shellPlan.backend == RuntimeBackend::Shell, "shell launch plan");
+    check(!UniversalAppEngine::isSafeApplicationId("../escape"), "reject traversal");
+    check(!UniversalAppEngine::isSafeApplicationId("name;touch"), "reject shell metacharacter");
+    check(UniversalAppEngine::isSafeApplicationId("org.example.app"), "accept application id");
+    check(!UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(temp.filePath("missing")), caps).supported, "reject missing file");
+    if (failures) return 1;
+    std::cout << "PASS: universal application engine detection and runtime planning\\n";
+    return 0;
+}

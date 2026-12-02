@@ -1,0 +1,29 @@
+name: Universal app engine CI
+
+on:
+  push:
+    branches: [main, 'distro/**']
+    paths: ['src/core/**', 'tests/universal_app_engine_test.cpp', 'tests/CMakeLists.txt', 'CMakeLists.txt', '.github/workflows/universal-app-engine.yml']
+  pull_request:
+    paths: ['src/core/**', 'tests/universal_app_engine_test.cpp', 'tests/CMakeLists.txt', 'CMakeLists.txt', '.github/workflows/universal-app-engine.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  engine-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build qt6-base-dev qt6-declarative-dev
+      - name: Configure
+        run: cmake -S . -B "$RUNNER_TEMP/wtl-engine-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+      - name: Build universal app engine tests
+        run: cmake --build "$RUNNER_TEMP/wtl-engine-build" --target wtl-universal-app-engine-test --parallel 2
+      - name: Run universal app engine tests
+        run: ctest --test-dir "$RUNNER_TEMP/wtl-engine-build" --output-on-failure -R '^wtl-universal-app-engine-test$'
