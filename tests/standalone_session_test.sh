@@ -87,7 +87,7 @@ else
     crash_status=$?
     [ "$crash_status" -ne 124 ] || { echo 'Compositor crash supervision timed out.' >&2; exit 1; }
 fi
-grep -q 'Weston exited while Win-To-Linux was running' "$TMP/compositor-crash.log"
+grep -q 'Weston exited while NoEmolaturOS was running' "$TMP/compositor-crash.log"
 if find "$runtime" -maxdepth 1 -name 'win-to-linux-session-*' -print | grep -q .; then
     echo 'Standalone session left a private session artifact after compositor failure.' >&2
     exit 1

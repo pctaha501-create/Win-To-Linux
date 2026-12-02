@@ -122,12 +122,12 @@ if [ -n "${WTL_APP_BIN:-}" ]; then
     set -e
     if grep -q 'Program received signal SIGSEGV' "$TMP/wtl-shell.log"; then
         cat "$TMP/nested.log" "$TMP/wtl-shell.log" >&2
-        echo "Win-To-Linux crashed during real nested-Wayland startup." >&2
+        echo "NoEmolaturOS crashed during real nested-Wayland startup." >&2
         exit 1
     fi
     if [ "$shell_status" -ne 0 ]; then
         cat "$TMP/nested.log" "$TMP/wtl-shell.log" >&2
-        echo "Win-To-Linux startup smoke failed under nested Wayland (gdb exit $shell_status)." >&2
+        echo "NoEmolaturOS startup smoke failed under nested Wayland (gdb exit $shell_status)." >&2
         exit 1
     fi
     if grep -E 'QQmlApplicationEngine failed to load component|Type .* unavailable|ReferenceError:|Could not load the Qt platform plugin|Failed to create .*window' "$TMP/wtl-shell.log"; then

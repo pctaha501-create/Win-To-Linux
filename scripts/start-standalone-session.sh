@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-fail() { printf 'Win-To-Linux standalone session: %s\n' "$*" >&2; exit 2; }
+fail() { printf 'NoEmolaturOS standalone session: %s\n' "$*" >&2; exit 2; }
 [ "$(uname -s)" = Linux ] || fail "this launcher is Linux-only."
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 [ "${WTL_ENABLE_DRM_SESSION:-}" = 1 ] || fail "experimental DRM startup is disabled; set WTL_ENABLE_DRM_SESSION=1 only from a Linux virtual terminal after reading docs/standalone-session.md."
@@ -40,7 +40,7 @@ if [ -z "$app_bin" ]; then
 fi
 [ -n "$app_bin" ] && [ -x "$app_bin" ] || fail "win-to-linux was not found; build or install the application first."
 xwayland_capture=$script_dir/capture-xwayland-env.sh
-[ -f "$xwayland_capture" ] || fail "the XWayland environment helper is missing; reinstall Win-To-Linux."
+[ -f "$xwayland_capture" ] || fail "the XWayland environment helper is missing; reinstall NoEmolaturOS."
 socket_name=win-to-linux-session-$(id -u)-$$
 socket_path=$runtime_dir/$socket_name
 [ ! -e "$socket_path" ] || fail "the session socket already exists: $socket_path"
@@ -87,7 +87,7 @@ child_running() {
     [ -n "$child_state" ] || return 1
     case "$child_state" in Z*|X*) return 1 ;; *) return 0 ;; esac
 }
-printf 'Starting experimental Win-To-Linux on virtual terminal %s via Weston DRM. The login manager is not modified.\n' "$tty_number"
+printf 'Starting experimental NoEmolaturOS on virtual terminal %s via Weston DRM. The login manager is not modified.\n' "$tty_number"
 WTL_XWAYLAND_ENV_FILE="$xwayland_env_file" WTL_XWAYLAND_HELPER="$xwayland_capture" "$weston_bin" --backend=drm --tty="$tty_number" --socket="$socket_name" --renderer=pixman --xwayland --config="$weston_config" >"$weston_log" 2>&1 &
 weston_pid=$!
 i=0
@@ -118,7 +118,7 @@ launch_shell() {
     (
         while child_running "$weston_pid"; do sleep 0.2; done
         if child_running "$app_pid"; then
-            printf '%s\n' 'Weston exited while Win-To-Linux was running.' > "$watchdog_marker"
+            printf '%s\n' 'Weston exited while NoEmolaturOS was running.' > "$watchdog_marker"
             kill -TERM "$app_pid" >/dev/null 2>&1 || true
         fi
     ) &

@@ -2,7 +2,7 @@
 set -eu
 
 fail() {
-    printf 'Win-To-Linux isolated preview: %s\n' "$*" >&2
+    printf 'NoEmolaturOS isolated preview: %s\n' "$*" >&2
     exit 2
 }
 
@@ -59,7 +59,7 @@ if [ -n "$weston_bin" ]; then
     xwayland_env_file=$(mktemp "$runtime_dir/win-to-linux-xwayland-env.XXXXXX") || { rm -f -- "$weston_log" "$weston_config"; fail "could not create a private XWayland environment file."; }
     xwayland_capture=$script_dir/capture-xwayland-env.sh
     xwayland_wrapper=$(mktemp "$runtime_dir/win-to-linux-xwayland-capture.XXXXXX") || { rm -f -- "$weston_log" "$weston_config" "$xwayland_env_file"; fail "could not create a private XWayland helper wrapper."; }
-    [ -f "$xwayland_capture" ] || { rm -f -- "$weston_log" "$weston_config" "$xwayland_env_file" "$xwayland_wrapper"; fail "the XWayland environment helper is missing; reinstall Win-To-Linux."; }
+    [ -f "$xwayland_capture" ] || { rm -f -- "$weston_log" "$weston_config" "$xwayland_env_file" "$xwayland_wrapper"; fail "the XWayland environment helper is missing; reinstall NoEmolaturOS."; }
     cat > "$xwayland_wrapper" <<'EOF'
 #!/bin/sh
 exec sh "$WTL_XWAYLAND_HELPER"
@@ -115,7 +115,7 @@ EOF
         (
             while child_running "$weston_pid"; do sleep 0.2; done
             if child_running "$app_pid"; then
-                printf '%s\n' 'Nested Weston exited while Win-To-Linux was running.' > "$watchdog_marker"
+                printf '%s\n' 'Nested Weston exited while NoEmolaturOS was running.' > "$watchdog_marker"
                 terminate_owned_process "$app_pid"
             fi
         ) &
@@ -192,5 +192,5 @@ EOF
     trap - EXIT HUP INT TERM
     exit "$app_status"
 fi
-printf 'Starting the Win-To-Linux preview inside nested Cage. Your existing login manager and desktop session will not be changed.\n'
+printf 'Starting the NoEmolaturOS preview inside nested Cage. Your existing login manager and desktop session will not be changed.\n'
 exec env -u DISPLAY -u XAUTHORITY -u QT_QPA_PLATFORM -u QT_QPA_PLATFORM_PLUGIN_PATH -u QT_PLUGIN_PATH XDG_SESSION_TYPE=wayland "$cage_bin" -- "$app_bin" --fullscreen

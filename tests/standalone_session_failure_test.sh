@@ -59,7 +59,7 @@ if env -u DISPLAY -u WAYLAND_DISPLAY WTL_FAKE_MODE=crash WTL_ENABLE_DRM_SESSION=
 fi
 elapsed=$(( $(date +%s) - start ))
 [ "$elapsed" -lt 5 ] || { echo "Compositor watchdog took too long: ${elapsed}s" >&2; cat "$TMP/crash.log" >&2; exit 1; }
-grep -q 'Weston exited while Win-To-Linux was running' "$TMP/crash.log"
+grep -q 'Weston exited while NoEmolaturOS was running' "$TMP/crash.log"
 grep -q '^terminated$' "$WTL_APP_LOG"
 if find "$runtime" -maxdepth 1 \( -type f \( -name 'win-to-linux-session.*' -o -name 'win-to-linux-xwayland-*' -o -name 'win-to-linux-watchdog-*' \) -o -type s -name 'win-to-linux-session-*' \) | grep -q .; then
   echo 'Standalone launcher leaked private temporary files after compositor crash.' >&2
