@@ -22,7 +22,7 @@ int main(int argc, char **argv) {
         if (executable) QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner | QFile::ReadGroup | QFile::ExeGroup | QFile::ReadOther | QFile::ExeOther);
         return true;
     };
-    const QString deb=temp.filePath("sample.deb"), badDeb=temp.filePath("bad.deb"), rpm=temp.filePath("sample.rpm"), exe=temp.filePath("sample.exe"), badExe=temp.filePath("bad.exe"), apk=temp.filePath("sample.apk"), badApk=temp.filePath("bad.apk"), py=temp.filePath("sample.py"), sh=temp.filePath("sample.sh"), elf=temp.filePath("sample-elf"), app1=temp.filePath("type1.AppImage"), app2=temp.filePath("type2.AppImage"), fakeApp=temp.filePath("fake.AppImage"), snap=temp.filePath("sample.snap"), fakeSnap=temp.filePath("fake.img"), msiDoc=temp.filePath("sample.doc"), flatpak=temp.filePath("sample.flatpak"), fakeFlatpak=temp.filePath("fake.flatpak"), jar=temp.filePath("sample.jar");
+    const QString deb=temp.filePath("sample.deb"), badDeb=temp.filePath("bad.deb"), rpm=temp.filePath("sample.rpm"), exe=temp.filePath("sample.exe"), badExe=temp.filePath("bad.exe"), apk=temp.filePath("sample.apk"), badApk=temp.filePath("bad.apk"), py=temp.filePath("sample.py"), sh=temp.filePath("sample.sh"), elf=temp.filePath("sample-elf"), app1=temp.filePath("type1.AppImage"), app2=temp.filePath("type2.AppImage"), fakeApp=temp.filePath("fake.AppImage"), snap=temp.filePath("sample.snap"), fakeSnap=temp.filePath("fake.img"), snap=temp.filePath("sample.snap"), msiDoc=temp.filePath("sample.doc"), flatpak=temp.filePath("sample.flatpak"), fakeFlatpak=temp.filePath("fake.flatpak"), jar=temp.filePath("sample.jar");
     auto arMember = [&](const QByteArray &name, const QByteArray &payload) { QByteArray h=name+"/"; h=h.leftJustified(16,' ')+QByteArray("0").leftJustified(12,' ')+QByteArray("0").leftJustified(6,' ')+QByteArray("0").leftJustified(6,' ')+QByteArray("100644").leftJustified(8,' ')+QByteArray::number(payload.size()).leftJustified(10,' ')+"`\n"; return h+payload+(payload.size()%2?QByteArray("\n"):QByteArray()); };
     QByteArray debBytes="!<arch>\n"+arMember("debian-binary","2.0\n")+arMember("control.tar.xz","x")+arMember("data.tar.xz","y");
     check(write(deb,debBytes),"valid DEB ar fixture"); check(write(badDeb,QByteArray("!<arch>\n")+"not a deb archive"),"invalid DEB lookalike fixture");
@@ -64,7 +64,7 @@ int main(int argc, char **argv) {
     check(UniversalAppEngine::detectFormat(app2)==ApplicationFormat::AppImage,"AppImage type 2 signature");
     check(UniversalAppEngine::detectFormat(fakeApp)==ApplicationFormat::NativeElf,"do not trust AppImage filename extension");
     const QString prefix=temp.filePath("isolated-prefix"); check(QDir().mkpath(prefix),"create isolated Wine prefix fixture"); check(write(QDir(prefix).filePath("system.reg"),"WINE REGISTRY Version 2"),"Wine prefix registry fixture");
-    RuntimeCapabilities caps; caps.wine="/usr/bin/wine"; caps.winePrefix=QFileInfo(prefix).canonicalFilePath(); caps.aptGet="/usr/bin/apt-get"; caps.pkexec="/usr/bin/pkexec"; caps.dnf="/usr/bin/dnf"; caps.snap="/usr/bin/snap"; caps.waydroid="/usr/bin/waydroid"; caps.python3="/usr/bin/python3"; caps.shell="/usr/bin/sh"; caps.flatpak="/usr/bin/flatpak"; caps.java="/usr/bin/java";
+    RuntimeCapabilities caps; caps.wine="/usr/bin/wine"; caps.winePrefix=QFileInfo(prefix).canonicalFilePath(); caps.aptGet="/usr/bin/apt-get"; caps.pkexec="/usr/bin/pkexec"; caps.dnf="/usr/bin/dnf"; caps.waydroid="/usr/bin/waydroid"; caps.python3="/usr/bin/python3"; caps.shell="/usr/bin/sh"; caps.flatpak="/usr/bin/flatpak"; caps.java="/usr/bin/java";
     const auto windows=UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(exe),caps);
     check(windows.supported&&windows.backend==RuntimeBackend::Wine,"Wine selection");
     check(windows.arguments.size()==1&&windows.arguments.first()==QFileInfo(exe).canonicalFilePath(),"argument-safe Windows path");
@@ -121,6 +121,16 @@ int main(int argc, char **argv) {
     check(!UniversalAppEngine::isSafeApplicationId("../escape"),"reject traversal");
     check(!UniversalAppEngine::isSafeApplicationId("name;touch"),"reject shell metacharacter");
     check(UniversalAppEngine::isSafeApplicationId("org.example.app"),"accept application id");
+    const auto debRemove=UniversalAppEngine::planRemove(ApplicationFormat::DebianPackage,"org.example.deb",caps);
+    check(debRemove.supported&&debRemove.backend==RuntimeBackend::Apt&&debRemove.program=="/usr/bin/pkexec","APT removal plan");
+    check(debRemove.arguments.size()==4&&debRemove.arguments.at(1)=="remove"&&debRemove.arguments.at(3)=="org.example.deb","APT removal arguments");
+    const auto rpmRemove=UniversalAppEngine::planRemove(ApplicationFormat::RpmPackage,"org.example.rpm",caps);
+    check(rpmRemove.supported&&rpmRemove.backend==RuntimeBackend::Dnf&&rpmRemove.program=="/usr/bin/pkexec","DNF removal plan");
+    const auto flatpakRemove=UniversalAppEngine::planRemove(ApplicationFormat::FlatpakBundle,"org.example.flatpak",caps);
+    check(flatpakRemove.supported&&flatpakRemove.backend==RuntimeBackend::Flatpak&&flatpakRemove.arguments.first()=="uninstall","Flatpak removal plan");
+    const auto snapRemove=UniversalAppEngine::planRemove(ApplicationFormat::SnapPackage,"example-snap",caps);
+    check(snapRemove.supported&&snapRemove.backend==RuntimeBackend::Snap&&snapRemove.program=="/usr/bin/pkexec","Snap removal plan");
+    check(!UniversalAppEngine::planRemove(ApplicationFormat::FlatpakBundle,"../escape",caps).supported,"reject unsafe removal identifier");
     check(!UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(temp.filePath("missing")),caps).supported,"reject missing file");
     if(failures) return 1;
     std::cout << "PASS: universal application engine detection and runtime planning" << char(10);
