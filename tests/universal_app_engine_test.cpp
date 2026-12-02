@@ -114,6 +114,7 @@ int main(int argc, char **argv) {
     check(executePlan(nativePlan),"execute native ELF in disposable process");
     const auto flatpakPlan=UniversalAppEngine::planInstall(UniversalAppEngine::inspect(flatpak),caps);
     check(flatpakPlan.supported&&flatpakPlan.backend==RuntimeBackend::Flatpak,"Flatpak bundle install plan");
+    check(flatpakPlan.arguments.size()==5&&flatpakPlan.arguments.at(0)=="install"&&flatpakPlan.arguments.at(3)=="--bundle"&&flatpakPlan.arguments.at(4)==QFileInfo(flatpak).canonicalFilePath(),"Flatpak local bundle uses explicit --bundle mode");
     const auto javaPlan=UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(jar),caps);
     check(javaPlan.supported&&javaPlan.backend==RuntimeBackend::Java&&javaPlan.arguments.first()=="-jar","Java archive launch plan");
     check(!UniversalAppEngine::isSafeApplicationId("../escape"),"reject traversal");
