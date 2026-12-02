@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QRegularExpression>
 #include <QStandardPaths>
+#include <QtGlobal>
 namespace wtl { namespace {
 ApplicationPlan unsupported(const QString&r,const QStringList&d={}){ApplicationPlan p;p.error=r;p.dependencies=d;return p;}
 ApplicationPlan command(RuntimeBackend b,const QString&p,const QStringList&a,const QStringList&d={}){if(p.isEmpty())return unsupported("Required runtime executable was not found.",d);ApplicationPlan x;x.backend=b;x.program=p;x.arguments=a;x.dependencies=d;x.supported=true;return x;}
@@ -12,18 +13,63 @@ bool magic(const QByteArray&d,const char*m,qsizetype n){return d.size()>=n&&d.le
 QString safeFile(const QString&p){QFileInfo i(p);if(!i.exists()||!i.isFile()||i.isSymLink())return {};return i.canonicalFilePath();}
 QString safeDirectory(const QString&p){QFileInfo i(p);if(!i.exists()||!i.isDir()||i.isSymLink())return {};QString c=i.canonicalFilePath();return c.isEmpty()||c==QStringLiteral("/")?QString():c;}
 QString safeWinePrefix(const QString&p){QString root=safeDirectory(p);if(root.isEmpty())return {};QFileInfo registry(QDir(root).filePath(QStringLiteral("system.reg")));if(!registry.isFile()||registry.isSymLink()||registry.canonicalPath()!=root)return {};return root;}
+
+quint16 le16(const QByteArray &b, qsizetype i) { return quint16(quint8(b.at(i))) | (quint16(quint8(b.at(i+1))) << 8); }
+quint32 le32(const QByteArray &b, qsizetype i) { return quint32(quint8(b.at(i))) | (quint32(quint8(b.at(i+1))) << 8) | (quint32(quint8(b.at(i+2))) << 16) | (quint32(quint8(b.at(i+3))) << 24); }
+bool hasPeHeader(const QString &path) {
+    QFile f(path); if (!f.open(QIODevice::ReadOnly) || f.size() < 0x40) return false;
+    if (!f.seek(0x3c)) return false; const QByteArray off=f.read(4); if (off.size()!=4) return false;
+    const quint32 at=le32(off,0); if (at > quint64(f.size())-4) return false;
+    return f.seek(at) && f.read(4)==QByteArray("PE\0\0",4);
+}
+bool validDebArchive(const QString &path) {
+    QFile f(path); if (!f.open(QIODevice::ReadOnly) || f.read(8)!=QByteArray("!<arch>\n",8)) return false;
+    bool control=false, data=false;
+    for (int n=0;n<3;++n) {
+        const QByteArray h=f.read(60); if (h.size()!=60 || h.mid(58,2)!="`\n") return false;
+        QString name=QString::fromLatin1(h.left(16)).trimmed(); if (name.endsWith('/')) name.chop(1);
+        bool ok=false; const qint64 size=h.mid(48,10).trimmed().toLongLong(&ok);
+        if (!ok || size<=0 || size>f.size()-f.pos()) return false;
+        if (n==0) { if (name!="debian-binary" || size!=4 || f.read(4)!="2.0\n") return false; }
+        else {
+            if (n==1) control=name.startsWith("control.tar");
+            if (n==2) data=name.startsWith("data.tar");
+            if (!f.seek(f.pos()+size)) return false;
+        }
+        if ((size&1) && !f.seek(f.pos()+1)) return false;
+    }
+    return control && data;
+}
+bool zipHasEntry(const QString &path, const QByteArray &wanted) {
+    QFile f(path); if (!f.open(QIODevice::ReadOnly) || f.size()<22) return false;
+    const qint64 tailSize=qMin<qint64>(f.size(),65557); if (!f.seek(f.size()-tailSize)) return false;
+    const QByteArray tail=f.read(tailSize); const int eocd=tail.lastIndexOf(QByteArray::fromHex("504b0506"));
+    if (eocd<0 || eocd+22>tail.size()) return false;
+    const quint32 cdSize=le32(tail,eocd+12), cdOffset=le32(tail,eocd+16);
+    if (cdSize==0xffffffffu || cdOffset==0xffffffffu || cdSize>32*1024*1024u || quint64(cdOffset)+cdSize>quint64(f.size())) return false;
+    if (!f.seek(cdOffset)) return false; const QByteArray cd=f.read(cdSize); if (cd.size()!=cdSize) return false;
+    qsizetype pos=0;
+    while (pos+46<=cd.size() && cd.mid(pos,4)==QByteArray::fromHex("504b0102")) {
+        const quint16 nameLen=le16(cd,pos+28), extraLen=le16(cd,pos+30), commentLen=le16(cd,pos+32);
+        const qsizetype next=pos+46+nameLen+extraLen+commentLen; if (next>cd.size()) return false;
+        if (cd.mid(pos+46,nameLen)==wanted) return true;
+        pos=next;
+    }
+    return false;
+}
+
 QString interpreter(const QByteArray&h){QString l=QString::fromUtf8(h).section('\n',0,0).trimmed();if(!l.startsWith("#!"))return {};auto a=l.mid(2).trimmed().split(QRegularExpression(R"(\s+)"),Qt::SkipEmptyParts);if(a.isEmpty())return {};QString n=a.first();if(n.endsWith("/env")&&a.size()>1)n=a.at(1);return n;}
 }
-RuntimeCapabilities RuntimeCapabilities::detect(){RuntimeCapabilities c;c.aptGet=exe("apt-get");c.dnf=exe("dnf");c.flatpak=exe("flatpak");c.snap=exe("snap");c.wine=exe("wine");c.winePrefix=safeWinePrefix(qEnvironmentVariable("WINEPREFIX"));c.proton=exe("proton");c.protonDataPath=safeDirectory(qEnvironmentVariable("STEAM_COMPAT_DATA_PATH"));c.waydroid=exe("waydroid");c.shell=exe("sh");c.python3=exe("python3");c.java=exe("java");return c;}
+RuntimeCapabilities RuntimeCapabilities::detect(){RuntimeCapabilities c;c.aptGet=exe("apt-get");c.dnf=exe("dnf");c.flatpak=exe("flatpak");c.snap=exe("snap");c.pkexec=exe("pkexec");c.wine=exe("wine");c.winePrefix=safeWinePrefix(qEnvironmentVariable("WINEPREFIX"));c.proton=exe("proton");c.protonDataPath=safeDirectory(qEnvironmentVariable("STEAM_COMPAT_DATA_PATH"));c.waydroid=exe("waydroid");c.shell=exe("sh");c.python3=exe("python3");c.java=exe("java");return c;}
 ApplicationDescriptor UniversalAppEngine::inspect(const QString&p){ApplicationDescriptor a;a.path=safeFile(p);if(!a.path.isEmpty()){a.format=detectFormat(a.path);a.displayName=QFileInfo(a.path).completeBaseName();}return a;}
 ApplicationFormat UniversalAppEngine::detectFormat(const QString&p){
  QString path=safeFile(p);if(path.isEmpty())return ApplicationFormat::Unknown;QFile f(path);if(!f.open(QIODevice::ReadOnly))return ApplicationFormat::Unknown;QByteArray h=f.read(4096);QString s=QFileInfo(path).suffix().toLower();
- if(magic(h,"!<arch>\n",8))return ApplicationFormat::DebianPackage;
- if(magic(h,"\xed\xab\xee\xdb",4))return ApplicationFormat::RpmPackage;
- if(magic(h,"MZ",2))return s=="msi"?ApplicationFormat::WindowsInstaller:ApplicationFormat::WindowsExecutable;
- if(magic(h,"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1",8))return ApplicationFormat::WindowsInstaller;
- if(magic(h,"hsqs",4))return ApplicationFormat::SnapPackage;
- if(magic(h,"PK\x03\x04",4)){if(s=="apk")return ApplicationFormat::AndroidPackage;if(s=="jar")return ApplicationFormat::JavaArchive;}
+ if(s=="deb" && magic(h,"!<arch>\n",8) && validDebArchive(path))return ApplicationFormat::DebianPackage;
+ if(s=="rpm" && f.size()>96 && magic(h,"\xed\xab\xee\xdb",4))return ApplicationFormat::RpmPackage;
+ if(magic(h,"MZ",2) && hasPeHeader(path))return ApplicationFormat::WindowsExecutable;
+ if(s=="msi" && magic(h,"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1",8))return ApplicationFormat::WindowsInstaller;
+ if(s=="snap" && f.size()>96 && magic(h,"hsqs",4))return ApplicationFormat::SnapPackage;
+ if(magic(h,"PK\x03\x04",4)){if(s=="apk" && zipHasEntry(path,"AndroidManifest.xml"))return ApplicationFormat::AndroidPackage;if(s=="jar")return ApplicationFormat::JavaArchive;}
  if(magic(h,"\x7f""ELF",4)){const QByteArray appImageMagic=h.mid(8,3);if(appImageMagic==QByteArray("AI\x01",3)||appImageMagic==QByteArray("AI\x02",3))return ApplicationFormat::AppImage;return ApplicationFormat::NativeElf;}
  if(s=="flatpak")return ApplicationFormat::FlatpakBundle;
  QString i=interpreter(h);if(i.contains("python")||s=="py")return ApplicationFormat::PythonScript;
@@ -45,10 +91,10 @@ ApplicationPlan UniversalAppEngine::planLaunch(const ApplicationDescriptor&a,con
 ApplicationPlan UniversalAppEngine::planInstall(const ApplicationDescriptor&a,const RuntimeCapabilities&c){
  QString p=safeFile(a.path);if(p.isEmpty())return unsupported("Selected package does not exist or is unsafe.");
  switch(a.format){
- case ApplicationFormat::DebianPackage:return c.aptGet.isEmpty()?unsupported("APT is required.",{"apt-get"}):command(RuntimeBackend::Apt,"pkexec",{c.aptGet,"install","-y",p});
- case ApplicationFormat::RpmPackage:return c.dnf.isEmpty()?unsupported("DNF is required.",{"dnf"}):command(RuntimeBackend::Dnf,"pkexec",{c.dnf,"install","-y",p});
+ case ApplicationFormat::DebianPackage:if(c.aptGet.isEmpty())return unsupported("APT is required.",{"apt-get"});if(c.pkexec.isEmpty())return unsupported("pkexec is required for privileged package installation.",{"pkexec"});return command(RuntimeBackend::Apt,c.pkexec,{c.aptGet,"install","-y",p});
+ case ApplicationFormat::RpmPackage:if(c.dnf.isEmpty())return unsupported("DNF is required.",{"dnf"});if(c.pkexec.isEmpty())return unsupported("pkexec is required for privileged package installation.",{"pkexec"});return command(RuntimeBackend::Dnf,c.pkexec,{c.dnf,"install","-y",p});
  case ApplicationFormat::FlatpakBundle:return c.flatpak.isEmpty()?unsupported("Flatpak is required.",{"flatpak"}):command(RuntimeBackend::Flatpak,c.flatpak,{"install","--user","--noninteractive",p});
- case ApplicationFormat::SnapPackage:return c.snap.isEmpty()?unsupported("Snap is required.",{"snap"}):command(RuntimeBackend::Snap,"pkexec",{c.snap,"install","--dangerous",p});
+ case ApplicationFormat::SnapPackage:if(c.snap.isEmpty())return unsupported("Snap is required.",{"snap"});if(c.pkexec.isEmpty())return unsupported("pkexec is required for privileged Snap installation.",{"pkexec"});return command(RuntimeBackend::Snap,c.pkexec,{c.snap,"install","--dangerous",p});
  case ApplicationFormat::AndroidPackage:return c.waydroid.isEmpty()?unsupported("Waydroid is required.",{"waydroid"}):command(RuntimeBackend::Waydroid,c.waydroid,{"app","install",p});
  case ApplicationFormat::WindowsExecutable:case ApplicationFormat::WindowsInstaller:return planLaunch(a,c);
  default:return unsupported("No install operation exists for this format.");
@@ -56,10 +102,10 @@ ApplicationPlan UniversalAppEngine::planInstall(const ApplicationDescriptor&a,co
 ApplicationPlan UniversalAppEngine::planRemove(ApplicationFormat f,const QString&id,const RuntimeCapabilities&c){
  if(!isSafeApplicationId(id))return unsupported("Invalid application identifier.");
  switch(f){
- case ApplicationFormat::DebianPackage:return c.aptGet.isEmpty()?unsupported("APT is required.",{"apt-get"}):command(RuntimeBackend::Apt,"pkexec",{c.aptGet,"remove","-y",id});
- case ApplicationFormat::RpmPackage:return c.dnf.isEmpty()?unsupported("DNF is required.",{"dnf"}):command(RuntimeBackend::Dnf,"pkexec",{c.dnf,"remove","-y",id});
+ case ApplicationFormat::DebianPackage:if(c.aptGet.isEmpty())return unsupported("APT is required.",{"apt-get"});if(c.pkexec.isEmpty())return unsupported("pkexec is required for privileged package removal.",{"pkexec"});return command(RuntimeBackend::Apt,c.pkexec,{c.aptGet,"remove","-y",id});
+ case ApplicationFormat::RpmPackage:if(c.dnf.isEmpty())return unsupported("DNF is required.",{"dnf"});if(c.pkexec.isEmpty())return unsupported("pkexec is required for privileged package removal.",{"pkexec"});return command(RuntimeBackend::Dnf,c.pkexec,{c.dnf,"remove","-y",id});
  case ApplicationFormat::FlatpakBundle:return c.flatpak.isEmpty()?unsupported("Flatpak is required.",{"flatpak"}):command(RuntimeBackend::Flatpak,c.flatpak,{"uninstall","--user","--noninteractive",id});
- case ApplicationFormat::SnapPackage:return c.snap.isEmpty()?unsupported("Snap is required.",{"snap"}):command(RuntimeBackend::Snap,"pkexec",{c.snap,"remove",id});
+ case ApplicationFormat::SnapPackage:if(c.snap.isEmpty())return unsupported("Snap is required.",{"snap"});if(c.pkexec.isEmpty())return unsupported("pkexec is required for privileged Snap removal.",{"pkexec"});return command(RuntimeBackend::Snap,c.pkexec,{c.snap,"remove",id});
  default:return unsupported("Removal is not supported for this format.");
  }}
 QString UniversalAppEngine::formatName(ApplicationFormat f){switch(f){case ApplicationFormat::NativeElf:return "native-elf";case ApplicationFormat::AppImage:return "appimage";case ApplicationFormat::DebianPackage:return "deb";case ApplicationFormat::RpmPackage:return "rpm";case ApplicationFormat::FlatpakBundle:return "flatpak";case ApplicationFormat::SnapPackage:return "snap";case ApplicationFormat::WindowsExecutable:return "windows-exe";case ApplicationFormat::WindowsInstaller:return "windows-msi";case ApplicationFormat::AndroidPackage:return "android-apk";case ApplicationFormat::ShellScript:return "shell-script";case ApplicationFormat::PythonScript:return "python-script";case ApplicationFormat::JavaArchive:return "java-archive";default:return "unknown";}}
