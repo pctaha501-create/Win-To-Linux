@@ -48,5 +48,23 @@ int main(int argc, char **argv) {
         return 1;
     }
     std::cout << "PASS: universal application controller process launch" << char(10);
+
+    const QString longScriptPath = temp.filePath("controller-cancel.sh");
+    QFile longScript(longScriptPath);
+    if (!longScript.open(QIODevice::WriteOnly)) return 1;
+    longScript.write("#!/bin/sh\ntrap 'echo graceful-stop; exit 0' TERM\nwhile :; do sleep 0.1; done\n");
+    longScript.close();
+    QFile::setPermissions(longScriptPath, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner | QFile::ReadGroup | QFile::ExeGroup | QFile::ReadOther | QFile::ExeOther);
+    QEventLoop cancelLoop;
+    QObject::connect(&controller, &UniversalApplicationController::runningChanged, &cancelLoop, [&] { if (!controller.running()) cancelLoop.quit(); });
+    if (!controller.launchFile(longScriptPath)) { std::cerr << "FAIL: start cancellable process" << char(10); return 1; }
+    QTimer::singleShot(250, &controller, &UniversalApplicationController::cancel);
+    QTimer::singleShot(5000, &cancelLoop, &QEventLoop::quit);
+    cancelLoop.exec();
+    if (controller.running() || !controller.status().contains(QStringLiteral("cancelled")) || !controller.output().contains(QStringLiteral("graceful-stop"))) {
+        std::cerr << "FAIL: graceful process cancellation" << char(10);
+        return 1;
+    }
+    std::cout << "PASS: graceful process cancellation" << char(10);
     return 0;
 }

@@ -3,18 +3,23 @@
 #include <QDir>
 #include <QProcessEnvironment>
 #include <QStandardPaths>
+#include <QTimer>
 
 UniversalApplicationController::UniversalApplicationController(QObject *parent) : QObject(parent) {
     connect(&m_process, &QProcess::readyReadStandardOutput, this, [this] { appendOutput(QString::fromLocal8Bit(m_process.readAllStandardOutput())); });
     connect(&m_process, &QProcess::readyReadStandardError, this, [this] { appendOutput(QString::fromLocal8Bit(m_process.readAllStandardError())); });
     connect(&m_process, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this, [this](int code, QProcess::ExitStatus exitStatus) {
         setRunning(false);
-        if (exitStatus == QProcess::NormalExit && code == 0) setStatus(QStringLiteral("Operation completed successfully."));
+        if (m_cancelRequested) {
+            m_cancelRequested = false;
+            setStatus(QStringLiteral("Operation cancelled."));
+        } else if (exitStatus == QProcess::NormalExit && code == 0) setStatus(QStringLiteral("Operation completed successfully."));
         else setStatus(QStringLiteral("Operation failed (exit code %1). Check output for details.").arg(code));
     });
     connect(&m_process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart) {
             setRunning(false);
+            m_cancelRequested = false;
             setStatus(QStringLiteral("Could not start the selected runtime or package manager."));
             appendOutput(m_process.errorString() + QLatin1Char(10));
         }
@@ -94,6 +99,7 @@ bool UniversalApplicationController::execute(const wtl::ApplicationPlan &plan, c
     if (program.isEmpty()) { setStatus(QStringLiteral("Required executable was not found on PATH.")); return false; }
     QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
     for (auto it = plan.environment.cbegin(); it != plan.environment.cend(); ++it) environment.insert(it.key(), it.value());
+    m_cancelRequested = false;
     m_process.setProcessEnvironment(environment);
     m_process.setProgram(program);
     m_process.setArguments(plan.arguments);
@@ -121,7 +127,14 @@ bool UniversalApplicationController::installFile(const QString &path) {
 }
 
 void UniversalApplicationController::cancel() {
-    if (!m_running) return;
-    setStatus(QStringLiteral("Stopping application operation."));
-    m_process.kill();
+    if (!m_running || m_cancelRequested) return;
+    m_cancelRequested = true;
+    setStatus(QStringLiteral("Requesting the application operation to stop."));
+    m_process.terminate();
+    QTimer::singleShot(2500, this, [this] {
+        if (m_cancelRequested && m_process.state() != QProcess::NotRunning) {
+            setStatus(QStringLiteral("The process did not stop gracefully; forcing termination."));
+            m_process.kill();
+        }
+    });
 }

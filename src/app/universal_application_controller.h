@@ -26,6 +26,7 @@ signals:
 private:
     QProcess m_process;
     bool m_running = false;
+    bool m_cancelRequested = false;
     QString m_status;
     QString m_output;
     QString m_winePrefixPath;
