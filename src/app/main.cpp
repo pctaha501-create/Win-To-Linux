@@ -4,6 +4,7 @@
 #include "file_manager.h"
 #include "screen_share_controller.h"
 #include "wine_prefix_controller.h"
+#include "universal_application_controller.h"
 #include <QCoreApplication>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
@@ -73,7 +74,7 @@ int main(int argc,char**argv){
   return 0;
  }
  QGuiApplication app(argc,argv);configureApplication();
- SystemInfo system;ProcessMonitor processMonitor;PackageOperationController packageOperations;FileManager fileManager;ScreenShareController screenShareController;WinePrefixController winePrefixController;
+ SystemInfo system;ProcessMonitor processMonitor;PackageOperationController packageOperations;FileManager fileManager;ScreenShareController screenShareController;WinePrefixController winePrefixController;UniversalApplicationController universalApplications;
  QQmlApplicationEngine engine;
  engine.rootContext()->setContextProperty("systemInfo",&system);
  engine.rootContext()->setContextProperty("processMonitor",&processMonitor);
@@ -81,6 +82,7 @@ int main(int argc,char**argv){
  engine.rootContext()->setContextProperty("fileManager",&fileManager);
  engine.rootContext()->setContextProperty("screenShareController",&screenShareController);
  engine.rootContext()->setContextProperty("winePrefixController",&winePrefixController);
+ engine.rootContext()->setContextProperty("universalApplications",&universalApplications);
  QObject::connect(&engine,&QQmlApplicationEngine::objectCreationFailed,&app,[](){QCoreApplication::exit(1);},Qt::QueuedConnection);
  engine.load(QUrl("qrc:/qml/Main.qml"));
  if(engine.rootObjects().isEmpty()){qCritical()<<"Unable to load Win-To-Linux shell.";return 1;}
