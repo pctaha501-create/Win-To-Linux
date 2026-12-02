@@ -10,6 +10,18 @@ int main(int argc, char **argv) {
     if (argc != 2) { err << "usage: universal-app-runtime-smoke <windows-executable>\n"; return 2; }
     const auto capabilities = wtl::RuntimeCapabilities::detect();
     if (capabilities.wine.isEmpty() || capabilities.winePrefix.isEmpty()) {
+        const QString requestedPrefix = qEnvironmentVariable("WINEPREFIX");
+        const QFileInfo prefixInfo(requestedPrefix);
+        const QFileInfo registry(QDir(requestedPrefix).filePath(QStringLiteral("system.reg")));
+        err << "Wine runtime diagnostics: wine=" << capabilities.wine
+            << " WINEPREFIX=" << requestedPrefix
+            << " exists=" << prefixInfo.exists()
+            << " isDir=" << prefixInfo.isDir()
+            << " isSymLink=" << prefixInfo.isSymLink()
+            << " canonicalPrefix=" << prefixInfo.canonicalFilePath()
+            << " systemRegExists=" << registry.isFile()
+            << " systemRegSymLink=" << registry.isSymLink()
+            << " systemRegCanonicalParent=" << registry.canonicalPath() << "\n";
         err << "Wine or a valid isolated WINEPREFIX is unavailable.\n"; return 3;
     }
     const auto info = wtl::UniversalAppEngine::inspect(QString::fromLocal8Bit(argv[1]));
