@@ -2,13 +2,13 @@
 
 ## User flow
 
-1. Open **AI Screen Share** from the Win-To-Linux sidebar or Start search (`screen share` / `MCP`).
-2. Press **Create MCP**. Win-To-Linux sends `POST https://screen-share.the-end.shop/api/sessions` and validates the returned HTTPS host/viewer URLs before displaying them.
+1. Open **AI Screen Share** from the NoEmolaturOS sidebar or Start search (`screen share` / `MCP`).
+2. Press **Create MCP**. NoEmolaturOS sends `POST https://screen-share.the-end.shop/api/sessions` and validates the returned HTTPS host/viewer URLs before displaying them.
 3. Press **Open host page** on the computer whose screen will be shared.
-4. In the host browser, press **Share screen** and explicitly select the screen, window, or tab. The browser owns the permission prompt; Win-To-Linux does not bypass it.
+4. In the host browser, press **Share screen** and explicitly select the screen, window, or tab. The browser owns the permission prompt; NoEmolaturOS does not bypass it.
 5. Add `https://mcp.the-end.shop/mcp` to an AI client that supports remote MCP and complete its normal OAuth sign-in.
 6. Press **Copy AI connection details** and give those details only to the intended AI client. The current snapshot tool is `get_screen_snapshot`, with the session ID and viewer token.
-7. Stop sharing from the host browser when done. You can also press **End session** in Win-To-Linux to revoke the host/viewer tokens and remove the stored snapshot.
+7. Stop sharing from the host browser when done. You can also press **End session** in NoEmolaturOS to revoke the host/viewer tokens and remove the stored snapshot.
 
 ## Service architecture
 
