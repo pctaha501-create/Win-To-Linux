@@ -29,5 +29,5 @@ VERSION_ID="24.04"
  if(!expect(!wtl::PackageCommandPlanner::install(fake("apt-get"),"curl;rm -rf /").supported,"reject shell metacharacters"))return 1;
  if(!expect(!wtl::PackageCommandPlanner::install(fake(""),"curl").supported,"no manager is safe"))return 1;
  if(!expect(!wtl::PackageCommandPlanner::install(fake("apt-get"),"").supported,"empty package rejected"))return 1;
- qInfo().noquote()<<"Win-To-Linux core tests passed";return 0;
+ qInfo().noquote()<<"NoEmolaturOS core tests passed";return 0;
 }

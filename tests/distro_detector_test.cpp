@@ -253,6 +253,6 @@ VERSION_ID="rolling"
     }
 
     if (!ok) return 1;
-    qInfo().noquote() << "Win-To-Linux distro detector tests passed";
+    qInfo().noquote() << "NoEmolaturOS distro detector tests passed";
     return 0;
 }

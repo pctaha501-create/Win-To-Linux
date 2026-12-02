@@ -119,6 +119,6 @@ int main(int argc, char **argv) {
     ok &= expect(!wtl::PackageCommandPlanner::remove(voidLinux, QStringLiteral("curl")).supported, "Void remove refuses to guess a missing xbps-remove path");
 
     if (!ok) return 1;
-    qInfo() << "Win-To-Linux package planner safety tests passed";
+    qInfo() << "NoEmolaturOS package planner safety tests passed";
     return 0;
 }
