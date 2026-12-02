@@ -156,7 +156,10 @@ if [ -n "${WTL_WINE_BIN:-}" ]; then
     if [ -n "${WTL_APP_ENGINE_RUNTIME_BIN:-}" ]; then
         [ -x "$WTL_APP_ENGINE_RUNTIME_BIN" ] || { echo "WTL_APP_ENGINE_RUNTIME_BIN is not executable." >&2; exit 1; }
         notepad_source="$wine_prefix/drive_c/windows/system32/notepad.exe"
-        [ -f "$notepad_source" ] || { cat "$TMP/wineboot.log" "$TMP/nested.log" >&2; echo "Wine prefix did not provide system32/notepad.exe." >&2; exit 1; }
+        if [ ! -f "$notepad_source" ]; then
+            notepad_source="$wine_prefix/drive_c/windows/notepad.exe"
+        fi
+        [ -f "$notepad_source" ] || { cat "$TMP/wineboot.log" "$TMP/nested.log" >&2; echo "Wine prefix did not provide a usable notepad.exe fixture." >&2; exit 1; }
         cp -L -- "$notepad_source" "$TMP/engine-notepad.exe"
         set +e
         if [ -n "$xauthority" ] && [ -f "$xauthority" ]; then
