@@ -23,7 +23,7 @@ SessionBackendResult WestonDrmSessionBackend::probe(const SessionEnvironment &en
     if (!environment.qtWaylandPluginAvailable)
         result.blockers.append(QStringLiteral("Qt Wayland platform plugin is missing; install the distribution's Qt Wayland runtime package (Ubuntu: qt6-wayland)"));
     if (!environment.applicationExecutableVerified)
-        result.blockers.append(QStringLiteral("The Win-To-Linux executable path could not be verified"));
+        result.blockers.append(QStringLiteral("The NoEmolaturOS executable path could not be verified"));
     if (!environment.drmDeviceAccessible)
         result.blockers.append(QStringLiteral("No accessible /dev/dri/card* device was found; this environment may not support a DRM session"));
 
@@ -49,7 +49,7 @@ SessionBackendResult WestonNestedSessionBackend::probe(const SessionEnvironment 
     if (!environment.westonAvailable && !environment.cageAvailable)
         result.blockers.append(QStringLiteral("Neither Weston nor Cage is installed"));
     if (!environment.applicationExecutableVerified)
-        result.blockers.append(QStringLiteral("The Win-To-Linux executable path could not be verified"));
+        result.blockers.append(QStringLiteral("The NoEmolaturOS executable path could not be verified"));
     if (result.ready())
         result.summary = environment.westonAvailable
             ? QStringLiteral("Ready for nested preview using Weston (multi-window desktop). This is not an independent login session.")

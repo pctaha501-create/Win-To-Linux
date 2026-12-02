@@ -33,7 +33,7 @@ int main(int argc,char **argv){
  if(!QDir().mkpath(defaultWinePrefix)||!writeFile(defaultWinePrefix+QStringLiteral("/system.reg"),QByteArray("WINE REGISTRY Version 2")))return 1;
  qunsetenv("WINEPREFIX");qputenv("XDG_DATA_HOME",dataHome.toLocal8Bit());qputenv("XDG_DATA_DIRS",customData.toLocal8Bit());qputenv("XDG_CONFIG_HOME",(home+QStringLiteral("/.config")).toLocal8Bit());
  const QByteArray oldPath=qgetenv("PATH");qputenv("PATH",QFile::encodeName(bin)+QByteArray(":")+oldPath);qputenv("WTL_LAUNCH_LOG",log.toLocal8Bit());
- QGuiApplication app(argc,argv);QCoreApplication::setApplicationName(QStringLiteral("Win-To-Linux-launch-test"));QCoreApplication::setOrganizationName(QStringLiteral("Win-To-Linux-tests"));
+ QGuiApplication app(argc,argv);QCoreApplication::setApplicationName(QStringLiteral("NoEmolaturOS-launch-test"));QCoreApplication::setOrganizationName(QStringLiteral("NoEmolaturOS-tests"));
  QSettings persistentSettings;persistentSettings.clear();persistentSettings.sync();
  const QString fake=bin+QStringLiteral("/wtl-launch-fixture");
  const QByteArray fakeScript="#!/bin/sh\nprintf 'cwd=%s\n' \"$PWD\" > \"$WTL_LAUNCH_LOG\"\nprintf 'prefix=%s\n' \"$WINEPREFIX\" >> \"$WTL_LAUNCH_LOG\"\nfor arg in \"$@\"; do printf 'arg=<%s>\n' \"$arg\" >> \"$WTL_LAUNCH_LOG\"; done\n";

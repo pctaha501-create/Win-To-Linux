@@ -17,8 +17,8 @@ if [[ "$status" -ne 0 && "$status" -ne 124 && "$status" -ne 143 ]]; then
   echo "QEMU exited unexpectedly with status $status" >&2
   exit "$status"
 fi
-grep -Eiq 'Linux version|systemd\[1\]|Reached target.*(Multi-User|Basic)|Started Serial Getty|Win-To-Linux' "$LOG" || {
+grep -Eiq 'Linux version|systemd\[1\]|Reached target.*(Multi-User|Basic)|Started Serial Getty|NoEmolaturOS' "$LOG" || {
   echo "QEMU did not reach a recognizable Linux userspace boot milestone" >&2
   exit 1
 }
-echo "PASS: QEMU booted the Win-To-Linux image and reached Linux userspace"
+echo "PASS: QEMU booted the NoEmolaturOS image and reached Linux userspace"

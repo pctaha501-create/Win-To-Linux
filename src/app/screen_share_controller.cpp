@@ -60,7 +60,7 @@ void ScreenShareController::createMcp()
     QNetworkRequest request(sessionApi);
     request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
     request.setRawHeader("Accept", "application/json");
-    request.setRawHeader("User-Agent", "Win-To-Linux/0.2.0");
+    request.setRawHeader("User-Agent", "NoEmolaturOS/0.2.0");
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     QNetworkReply *reply = m_network.post(request, QByteArrayLiteral("{}"));
     connect(reply, &QNetworkReply::finished, this, [this, reply]() {
@@ -137,7 +137,7 @@ void ScreenShareController::endSession()
     QUrlQuery query; query.addQueryItem(QStringLiteral("token"), hostToken); revokeUrl.setQuery(query);
     QNetworkRequest request(revokeUrl);
     request.setRawHeader("Accept", "application/json");
-    request.setRawHeader("User-Agent", "Win-To-Linux/0.2.0");
+    request.setRawHeader("User-Agent", "NoEmolaturOS/0.2.0");
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     m_busy = true; m_status = QStringLiteral("Ending session and revoking its tokens…"); emit stateChanged();
     QNetworkReply *reply = m_network.post(request, QByteArray{});

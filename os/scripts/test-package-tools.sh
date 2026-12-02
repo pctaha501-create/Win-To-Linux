@@ -9,7 +9,7 @@ cat > "$tmp/pkg/DEBIAN/control" <<'CONTROL'
 Package: wtl-package-probe
 Version: 1.0
 Architecture: all
-Maintainer: Win-To-Linux Build <build@example.invalid>
+Maintainer: NoEmolaturOS Build <build@example.invalid>
 Description: Temporary package metadata probe
 CONTROL
 dpkg-deb --build "$tmp/pkg" "$tmp/probe.deb" >/dev/null

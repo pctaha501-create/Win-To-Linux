@@ -30,8 +30,8 @@ if [[ "$status" -ne 0 && "$status" -ne 124 && "$status" -ne 143 ]]; then
   echo "UEFI QEMU exited unexpectedly with status $status" >&2
   exit "$status"
 fi
-grep -Eiq 'Linux version|systemd\[1\]|Reached target.*(Multi-User|Basic)|Started Serial Getty|Win-To-Linux' "$LOG" || {
+grep -Eiq 'Linux version|systemd\[1\]|Reached target.*(Multi-User|Basic)|Started Serial Getty|NoEmolaturOS' "$LOG" || {
   echo "UEFI firmware did not boot the target into Linux userspace" >&2
   exit 1
 }
-echo "PASS: OVMF UEFI booted the Win-To-Linux image and reached Linux userspace"
+echo "PASS: OVMF UEFI booted the NoEmolaturOS image and reached Linux userspace"
