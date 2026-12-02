@@ -1,4 +1,4 @@
-# Win-To-Linux OS build
+# NoEmolaturOS OS build
 
 This is the independent distribution build foundation. Ubuntu is a build host only; the released ISO must contain its own kernel, bootloader, root filesystem, desktop/session, package tools and installer.
 

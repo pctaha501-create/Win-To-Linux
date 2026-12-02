@@ -1,6 +1,6 @@
 [Unit]
-Description=Win-To-Linux desktop shell preview (user session)
-Documentation=https://github.com/pctaha501-create/Win-To-Linux
+Description=NoEmolaturOS desktop shell preview (user session)
+Documentation=https://github.com/pctaha501-create/NoEmolaturOS
 After=graphical-session.target
 PartOf=graphical-session.target
 StartLimitIntervalSec=60

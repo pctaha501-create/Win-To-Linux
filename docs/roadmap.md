@@ -1,4 +1,4 @@
-# Win-To-Linux delivery roadmap
+# NoEmolaturOS delivery roadmap
 This roadmap separates verified outputs from planned capabilities. A CI-built rootfs is not a complete OS or installer.
 ## Stage 1 — Architecture and engineering foundation
 - Define independent-distribution boundary and host/target separation.

@@ -1,6 +1,6 @@
-# Win-To-Linux desktop platform
+# NoEmolaturOS desktop platform
 
-The Noble target uses Xorg, XFCE4, xfwm4, LightDM and Mesa as the initial supported graphical stack. LightDM starts the XFCE session; the target's XDG autostart entry then launches the existing Win-To-Linux Qt Quick shell fullscreen. The shell supplies its own taskbar and workspace UI, so its session wrapper hides the XFCE panel while it runs and restores that panel if the shell exits. XFCE's window manager remains responsible for ordinary application windows.
+The Noble target uses Xorg, XFCE4, xfwm4, LightDM and Mesa as the initial supported graphical stack. LightDM starts the XFCE session; the target's XDG autostart entry then launches the existing NoEmolaturOS Qt Quick shell fullscreen. The shell supplies its own taskbar and workspace UI, so its session wrapper hides the XFCE panel while it runs and restores that panel if the shell exits. XFCE's window manager remains responsible for ordinary application windows.
 
 The shell is built and tested on the Ubuntu Noble GitHub Actions runner, then installed into the isolated target rootfs. Its Qt runtime and QML modules are explicit target packages; no host /usr, /lib, /etc or /var trees are copied into the target.
 

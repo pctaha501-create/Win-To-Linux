@@ -53,17 +53,17 @@ HOSTS
 ln -snf /etc/machine-id "$TARGET/var/lib/dbus/machine-id"
 chmod 1777 "$TARGET/tmp"
 cat > "$TARGET/etc/fstab" <<'FSTAB'
-# Populated by the Win-To-Linux installer for the target machine.
+# Populated by the NoEmolaturOS installer for the target machine.
 FSTAB
 cat > "$TARGET/etc/os-release" <<OSREL
-NAME="Win-To-Linux"
-PRETTY_NAME="Win-To-Linux 0.2 (Noble base)"
+NAME="NoEmolaturOS"
+PRETTY_NAME="NoEmolaturOS 0.2 (Noble base)"
 ID=win-to-linux
 ID_LIKE="ubuntu debian"
 VERSION_ID="0.2"
 VERSION="0.2"
 VERSION_CODENAME="$SUITE"
-HOME_URL="https://github.com/pctaha501-create/Win-To-Linux"
+HOME_URL="https://github.com/pctaha501-create/NoEmolaturOS"
 OSREL
 
 dpkg-query --admindir="$TARGET/var/lib/dpkg" -W -f='${binary:Package}\t${Version}\t${Architecture}\n' | sort \
@@ -80,7 +80,7 @@ for line in manifest.read_text().splitlines():
     if len(fields) == 3:
         packages.append({"name": fields[0], "version": fields[1], "architecture": fields[2]})
 data = {
-    "distribution": "Win-To-Linux",
+    "distribution": "NoEmolaturOS",
     "release": "0.2",
     "base": "Ubuntu",
     "suite": suite,

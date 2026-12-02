@@ -1,7 +1,7 @@
-# Win-To-Linux architecture
+# NoEmolaturOS architecture
 
 ## Product boundary
-Win-To-Linux is an independently bootable and installable Linux distribution. The Ubuntu VM is a development/build host only. A released ISO must boot on supported x86_64 hardware without an existing Linux installation.
+NoEmolaturOS is an independently bootable and installable Linux distribution. The Ubuntu VM is a development/build host only. A released ISO must boot on supported x86_64 hardware without an existing Linux installation.
 
 ## Build and runtime separation
 The build factory runs in an isolated workspace and creates a target root filesystem from declared suite, architecture, repositories, package manifest and configuration. It must never copy the host's `/usr`, `/lib`, `/etc` or `/var` into the target image. Host tools are build dependencies, not runtime dependencies. The initial bootstrap target is Ubuntu Noble (24.04) amd64; this does not make the final product dependent on the host installation.
