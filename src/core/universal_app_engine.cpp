@@ -93,7 +93,7 @@ ApplicationPlan UniversalAppEngine::planInstall(const ApplicationDescriptor&a,co
  switch(a.format){
  case ApplicationFormat::DebianPackage:if(c.aptGet.isEmpty())return unsupported("APT is required.",{"apt-get"});if(c.pkexec.isEmpty())return unsupported("pkexec is required for privileged package installation.",{"pkexec"});return command(RuntimeBackend::Apt,c.pkexec,{c.aptGet,"install","-y",p});
  case ApplicationFormat::RpmPackage:if(c.dnf.isEmpty())return unsupported("DNF is required.",{"dnf"});if(c.pkexec.isEmpty())return unsupported("pkexec is required for privileged package installation.",{"pkexec"});return command(RuntimeBackend::Dnf,c.pkexec,{c.dnf,"install","-y",p});
- case ApplicationFormat::FlatpakBundle:return c.flatpak.isEmpty()?unsupported("Flatpak is required.",{"flatpak"}):command(RuntimeBackend::Flatpak,c.flatpak,{"install","--user","--noninteractive",p});
+ case ApplicationFormat::FlatpakBundle:return c.flatpak.isEmpty()?unsupported("Flatpak is required.",{"flatpak"}):command(RuntimeBackend::Flatpak,c.flatpak,{"install","--user","--noninteractive","--bundle",p});
  case ApplicationFormat::SnapPackage:if(c.snap.isEmpty())return unsupported("Snap is required.",{"snap"});if(c.pkexec.isEmpty())return unsupported("pkexec is required for privileged Snap installation.",{"pkexec"});return command(RuntimeBackend::Snap,c.pkexec,{c.snap,"install","--dangerous",p});
  case ApplicationFormat::AndroidPackage:return c.waydroid.isEmpty()?unsupported("Waydroid is required.",{"waydroid"}):command(RuntimeBackend::Waydroid,c.waydroid,{"app","install",p});
  case ApplicationFormat::WindowsExecutable:case ApplicationFormat::WindowsInstaller:return planLaunch(a,c);
