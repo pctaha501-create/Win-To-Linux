@@ -12,7 +12,7 @@ QString exe(const QString&n){return QStandardPaths::findExecutable(n);}
 bool magic(const QByteArray&d,const char*m,qsizetype n){return d.size()>=n&&d.left(n)==QByteArray(m,n);}
 QString safeFile(const QString&p){QFileInfo i(p);if(!i.exists()||!i.isFile()||i.isSymLink())return {};return i.canonicalFilePath();}
 QString safeDirectory(const QString&p){QFileInfo i(p);if(!i.exists()||!i.isDir()||i.isSymLink())return {};QString c=i.canonicalFilePath();return c.isEmpty()||c==QStringLiteral("/")?QString():c;}
-QString safeWinePrefix(const QString&p){QString root=safeDirectory(p);if(root.isEmpty())return {};QFileInfo registry(QDir(root).filePath(QStringLiteral("system.reg")));if(!registry.isFile()||registry.isSymLink()||registry.canonicalPath()!=root)return {};return root;}
+QString safeWinePrefix(const QString&p){QString root=safeDirectory(p);return !root.isEmpty()&&UniversalAppEngine::isValidWinePrefix(root)?root:QString();}
 
 quint16 le16(const QByteArray &b, qsizetype i) { return quint16(quint8(b.at(i))) | (quint16(quint8(b.at(i+1))) << 8); }
 quint32 le32(const QByteArray &b, qsizetype i) { return quint32(quint8(b.at(i))) | (quint32(quint8(b.at(i+1))) << 8) | (quint32(quint8(b.at(i+2))) << 16) | (quint32(quint8(b.at(i+3))) << 24); }
@@ -61,6 +61,19 @@ bool zipHasEntry(const QString &path, const QByteArray &wanted) {
 QString interpreter(const QByteArray&h){QString l=QString::fromUtf8(h).section('\n',0,0).trimmed();if(!l.startsWith("#!"))return {};auto a=l.mid(2).trimmed().split(QRegularExpression(R"(\s+)"),Qt::SkipEmptyParts);if(a.isEmpty())return {};QString n=a.first();if(n.endsWith("/env")&&a.size()>1)n=a.at(1);return n;}
 }
 RuntimeCapabilities RuntimeCapabilities::detect(){RuntimeCapabilities c;c.aptGet=exe("apt-get");c.dnf=exe("dnf");c.flatpak=exe("flatpak");c.snap=exe("snap");c.pkexec=exe("pkexec");c.wine=exe("wine");c.winePrefix=safeWinePrefix(qEnvironmentVariable("WINEPREFIX"));c.proton=exe("proton");c.protonDataPath=safeDirectory(qEnvironmentVariable("STEAM_COMPAT_DATA_PATH"));c.waydroid=exe("waydroid");c.shell=exe("sh");c.python3=exe("python3");c.java=exe("java");return c;}
+bool UniversalAppEngine::isValidWinePrefix(const QString&p){
+ const QString root=safeDirectory(p);
+ if(root.isEmpty())return false;
+ const QFileInfo registry(QDir(root).filePath(QStringLiteral("system.reg")));
+ if(registry.isFile()&&!registry.isSymLink()&&registry.canonicalPath()==root)return true;
+ const QFileInfo driveC(QDir(root).filePath(QStringLiteral("drive_c")));
+ const QFileInfo windowsSystem32(QDir(root).filePath(QStringLiteral("drive_c/windows/system32")));
+ const QFileInfo dosdevices(QDir(root).filePath(QStringLiteral("dosdevices")));
+ const QFileInfo cDrive(QDir(root).filePath(QStringLiteral("dosdevices/c:")));
+ return driveC.isDir()&&!driveC.isSymLink()&&windowsSystem32.isDir()&&!windowsSystem32.isSymLink()&&
+        dosdevices.isDir()&&!dosdevices.isSymLink()&&cDrive.isSymLink()&&
+        cDrive.canonicalFilePath()==driveC.canonicalFilePath();
+}
 ApplicationDescriptor UniversalAppEngine::inspect(const QString&p){ApplicationDescriptor a;a.path=safeFile(p);if(!a.path.isEmpty()){a.format=detectFormat(a.path);a.displayName=QFileInfo(a.path).completeBaseName();}return a;}
 ApplicationFormat UniversalAppEngine::detectFormat(const QString&p){
  QString path=safeFile(p);if(path.isEmpty())return ApplicationFormat::Unknown;QFile f(path);if(!f.open(QIODevice::ReadOnly))return ApplicationFormat::Unknown;QByteArray h=f.read(4096);QString s=QFileInfo(path).suffix().toLower();
