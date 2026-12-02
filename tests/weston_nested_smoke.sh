@@ -143,12 +143,12 @@ if [ -n "${WTL_WINE_BIN:-}" ]; then
     mkdir -m 700 "$wine_prefix"
     if [ -n "$xauthority" ] && [ -f "$xauthority" ]; then
         set +e
-        timeout 45s env DISPLAY="$xdisplay" XAUTHORITY="$xauthority" WINEPREFIX="$wine_prefix" WINEDEBUG=-all "$wineboot_bin" -u >"$TMP/wineboot.log" 2>&1
+        timeout 45s env DISPLAY="$xdisplay" XAUTHORITY="$xauthority" WINEPREFIX="$wine_prefix" WINEARCH=win64 WINEDEBUG=-all "$wineboot_bin" -u >"$TMP/wineboot.log" 2>&1
         wineboot_status=$?
         set -e
     else
         set +e
-        env -u XAUTHORITY DISPLAY="$xdisplay" WINEPREFIX="$wine_prefix" WINEDEBUG=-all timeout 45s "$wineboot_bin" -u >"$TMP/wineboot.log" 2>&1
+        env -u XAUTHORITY DISPLAY="$xdisplay" WINEPREFIX="$wine_prefix" WINEARCH=win64 WINEDEBUG=-all timeout 45s "$wineboot_bin" -u >"$TMP/wineboot.log" 2>&1
         wineboot_status=$?
         set -e
     fi
@@ -160,9 +160,9 @@ if [ -n "${WTL_WINE_BIN:-}" ]; then
         cp -L -- "$notepad_source" "$TMP/engine-notepad.exe"
         set +e
         if [ -n "$xauthority" ] && [ -f "$xauthority" ]; then
-            timeout 30s env DISPLAY="$xdisplay" XAUTHORITY="$xauthority" WINEPREFIX="$wine_prefix" WINEDEBUG=-all "$WTL_APP_ENGINE_RUNTIME_BIN" "$TMP/engine-notepad.exe" >"$TMP/engine-runtime.log" 2>&1
+            timeout 30s env DISPLAY="$xdisplay" XAUTHORITY="$xauthority" WINEPREFIX="$wine_prefix" WINEARCH=win64 WINEDEBUG=-all "$WTL_APP_ENGINE_RUNTIME_BIN" "$TMP/engine-notepad.exe" >"$TMP/engine-runtime.log" 2>&1
         else
-            env -u XAUTHORITY DISPLAY="$xdisplay" WINEPREFIX="$wine_prefix" WINEDEBUG=-all timeout 30s "$WTL_APP_ENGINE_RUNTIME_BIN" "$TMP/engine-notepad.exe" >"$TMP/engine-runtime.log" 2>&1
+            env -u XAUTHORITY DISPLAY="$xdisplay" WINEPREFIX="$wine_prefix" WINEARCH=win64 WINEDEBUG=-all timeout 30s "$WTL_APP_ENGINE_RUNTIME_BIN" "$TMP/engine-notepad.exe" >"$TMP/engine-runtime.log" 2>&1
         fi
         engine_runtime_status=$?
         set -e
@@ -175,12 +175,12 @@ if [ -n "${WTL_WINE_BIN:-}" ]; then
     fi
     if [ -n "$xauthority" ] && [ -f "$xauthority" ]; then
         set +e
-        timeout 15s env DISPLAY="$xdisplay" XAUTHORITY="$xauthority" WINEPREFIX="$wine_prefix" WINEDEBUG=-all "$WTL_WINE_BIN" notepad >"$TMP/wine-gui.log" 2>&1
+        timeout 15s env DISPLAY="$xdisplay" XAUTHORITY="$xauthority" WINEPREFIX="$wine_prefix" WINEARCH=win64 WINEDEBUG=-all "$WTL_WINE_BIN" notepad >"$TMP/wine-gui.log" 2>&1
         wine_gui_status=$?
         set -e
     else
         set +e
-        env -u XAUTHORITY DISPLAY="$xdisplay" WINEPREFIX="$wine_prefix" WINEDEBUG=-all timeout 15s "$WTL_WINE_BIN" notepad >"$TMP/wine-gui.log" 2>&1
+        env -u XAUTHORITY DISPLAY="$xdisplay" WINEPREFIX="$wine_prefix" WINEARCH=win64 WINEDEBUG=-all timeout 15s "$WTL_WINE_BIN" notepad >"$TMP/wine-gui.log" 2>&1
         wine_gui_status=$?
         set -e
     fi
