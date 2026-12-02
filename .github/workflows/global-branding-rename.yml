@@ -41,7 +41,7 @@ jobs:
 
           def tracked_files():
               raw = subprocess.check_output(["git", "ls-files", "-z"])
-              return [x.decode("utf-8") for x in raw.split(b"\\0") if x]
+              return [x.decode("utf-8") for x in raw.split(b"\0") if x]
 
           tracked = tracked_files()
           changed_files = 0
@@ -52,7 +52,7 @@ jobs:
               if not path.is_file():
                   continue
               raw = path.read_bytes()
-              if b"\\0" in raw:
+              if b"\0" in raw:
                   continue
               try:
                   original = raw.decode("utf-8")
@@ -92,7 +92,7 @@ jobs:
               if not path.is_file():
                   continue
               raw = path.read_bytes()
-              if b"\\0" in raw:
+              if b"\0" in raw:
                   continue
               try:
                   value = raw.decode("utf-8")
