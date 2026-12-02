@@ -21,6 +21,11 @@ bool writeFile(const QString &path,const QByteArray &contents,QFile::Permissions
  file.close();return file.setPermissions(permissions);
 }
 QString readText(const QString &path){QFile file(path);if(!file.open(QIODevice::ReadOnly|QIODevice::Text))return {};return QString::fromUtf8(file.readAll());}
+bool waitForLogContains(const QString &path,const QString &needle,int timeoutMs=2500){
+ QElapsedTimer timer;timer.start();
+ while(timer.elapsed()<timeoutMs){if(readText(path).contains(needle))return true;QThread::msleep(10);}
+ return readText(path).contains(needle);
+}
 }
 int main(int argc,char **argv){
  QTemporaryDir temp;if(!temp.isValid()){qCritical()<<"Could not create temporary test directory.";return 1;}
@@ -79,15 +84,15 @@ int main(int argc,char **argv){
  ok &= expect(!linkWasListed,"do not list Link entries as launchable applications");
  ok &= expect(!system.launchDesktopFile(linkDesktop),"refuse to launch a non-Application desktop entry");
  ok &= expect(system.launchDesktopFile(customDesktop),"launch a desktop entry from a configured XDG_DATA_DIRS root");
- QElapsedTimer customTimer;customTimer.start();while(!QFileInfo::exists(log)&&customTimer.elapsed()<2500)QThread::msleep(10);
+ waitForLogContains(log,QStringLiteral("arg=<--custom-xdg>"));
  ok &= expect(readText(log).contains(QStringLiteral("arg=<--custom-xdg>")),"pass custom XDG application arguments safely");
  QFile::remove(log);
  ok &= expect(system.launchDesktopFile(flatpakDesktop),"launch an allowed per-user Flatpak exported desktop entry");
- QElapsedTimer flatpakTimer;flatpakTimer.start();while(!QFileInfo::exists(log)&&flatpakTimer.elapsed()<2500)QThread::msleep(10);
+ waitForLogContains(log,QStringLiteral("arg=<--flatpak>"));
  ok &= expect(readText(log).contains(QStringLiteral("arg=<--flatpak>")),"launch Flatpak exported entry using safe argument handling");
  QFile::remove(log);
  ok &= expect(system.launchDesktopFile(nestedDesktop),"launch a desktop entry from a nested XDG applications subdirectory");
- QElapsedTimer nestedTimer;nestedTimer.start();while(!QFileInfo::exists(log)&&nestedTimer.elapsed()<2500)QThread::msleep(10);
+ waitForLogContains(log,QStringLiteral("arg=<--nested-xdg>"));
  ok &= expect(readText(log).contains(QStringLiteral("arg=<--nested-xdg>")),"nested desktop launch passes its arguments safely");
  QFile::remove(log);
  QVariantList notificationFixture;
@@ -103,7 +108,7 @@ int main(int argc,char **argv){
  system.copyDiagnosticReport();
  ok &= expect(QGuiApplication::clipboard()->text()==diagnostic,"copy the full diagnostic report to the clipboard");
  ok &= expect(system.launchDesktopFile(desktop),"launch a valid desktop entry with fake executable");
- QElapsedTimer timer;timer.start();while(!QFileInfo::exists(log)&&timer.elapsed()<2500)QThread::msleep(10);
+ waitForLogContains(log,QStringLiteral("arg=<%>"));
  ok &= expect(QFileInfo::exists(log),"fake desktop executable was started");
  const QString output=readText(log);
  ok &= expect(output.contains(QStringLiteral("cwd=%1\n").arg(QFileInfo(work).canonicalFilePath())),"honor desktop-entry working directory");
@@ -129,19 +134,19 @@ int main(int argc,char **argv){
  ok &= expect(system.wineAvailable(),"discover fake Wine executable from PATH");
  QFile::remove(log);
  ok &= expect(system.launchWindowsFile(exePath),"launch an existing .exe through fake Wine");
- timer.restart();while(!QFileInfo::exists(log)&&timer.elapsed()<2500)QThread::msleep(10);
+ waitForLogContains(log,QStringLiteral("arg=<%1>").arg(QFileInfo(exePath).canonicalFilePath()));
  QString wineOutput=readText(log);
  ok &= expect(wineOutput.contains(QStringLiteral("cwd=%1\n").arg(QFileInfo(home).canonicalFilePath())),"launch Wine with the current user's home as working directory");
  ok &= expect(wineOutput.contains(QStringLiteral("arg=<%1>").arg(QFileInfo(exePath).canonicalFilePath())),"pass canonical .exe path as a single Wine argument");
  QFile::remove(log);
  ok &= expect(system.launchWindowsFile(msiPath),"launch an existing .msi through fake Wine");
- timer.restart();while(!QFileInfo::exists(log)&&timer.elapsed()<2500)QThread::msleep(10);
+ waitForLogContains(log,QStringLiteral("arg=<%1>").arg(QFileInfo(msiPath).canonicalFilePath()));
  wineOutput=readText(log);
  ok &= expect(wineOutput.contains(QStringLiteral("arg=<msiexec>\narg=</i>\narg=<%1>").arg(QFileInfo(msiPath).canonicalFilePath())),"launch MSI through wine msiexec /i with a canonical path");
  ok &= expect(!system.launchWindowsFile(invalidPath),"reject non-EXE/MSI files before invoking Wine");
  QFile::remove(log);
  ok &= expect(system.launchTerminal(),"launch an installed terminal emulator from PATH");
- timer.restart();while(!QFileInfo::exists(log)&&timer.elapsed()<2500)QThread::msleep(10);
+ waitForLogContains(log,QStringLiteral("cwd=%1\n").arg(QFileInfo(home).canonicalFilePath()));
  const QString terminalOutput=readText(log);
  ok &= expect(terminalOutput.contains(QStringLiteral("cwd=%1\n").arg(QFileInfo(home).canonicalFilePath())),"launch terminal in the current user home directory");
  ok &= expect(system.status().contains(QStringLiteral("Launching terminal")),"report terminal launch status");
