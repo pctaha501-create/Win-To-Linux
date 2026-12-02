@@ -1,20 +1,19 @@
-# Stage 4 — Graphics and desktop session
+# Win-To-Linux desktop platform
 
-The target root filesystem now includes a conservative, hardware-friendly Xorg + XFCE desktop with LightDM. The graphical stack is installed only into the isolated target rootfs; the Ubuntu build host's display manager, compositor, session, kernel and bootloader are never changed.
+The Noble target uses Xorg, XFCE4, xfwm4, LightDM and Mesa as the initial supported graphical stack. LightDM starts the XFCE session; the target's XDG autostart entry then launches the existing Win-To-Linux Qt Quick shell fullscreen. The shell supplies its own taskbar and workspace UI, so its session wrapper hides the XFCE panel while it runs and restores that panel if the shell exits. XFCE's window manager remains responsible for ordinary application windows.
 
-## Included components
-- Xorg server, common input and video driver metapackages
-- Mesa OpenGL/EGL and Vulkan userspace drivers
-- XFCE desktop and terminal, Thunar file manager
-- LightDM with GTK greeter; automatic login is disabled
-- D-Bus, PolicyKit, GVfs, NetworkManager tray integration
-- PipeWire/WirePlumber audio integration
-- Noto/DejaVu fonts, XDG utilities and X11 utilities
+The shell is built and tested on the Ubuntu Noble GitHub Actions runner, then installed into the isolated target rootfs. Its Qt runtime and QML modules are explicit target packages; no host /usr, /lib, /etc or /var trees are copied into the target.
 
-## Boot/session behavior
-The target defaults to `graphical.target`. LightDM presents a login screen and selects the XFCE X11 session. X11 is the initial compatibility baseline; Wayland is not claimed as supported by this stage. GPU acceleration depends on the target hardware and available kernel driver; Mesa software rendering remains a fallback.
+## Session flow
 
-## Validation
-`os/scripts/test-desktop-session.sh` checks installed package state, Xorg/XFCE/LightDM executables, session descriptor, display-manager configuration, graphical target and Mesa DRI files. CI runs this against the isolated rootfs before constructing the BIOS/UEFI boot disk.
+1. LightDM authenticates the user.
+2. XFCE starts its window manager, session services and desktop.
+3. The scoped XFCE autostart entry runs /usr/bin/win-to-linux-desktop-session.
+4. The wrapper hides the XFCE panel and launches /usr/bin/win-to-linux --fullscreen.
+5. If the shell exits, the wrapper attempts to restore the XFCE panel; XFCE remains available for recovery.
 
-This stage does not yet deliver the final live ISO, installer, RPM runtime, Windows/Android app execution or a polished custom shell. Those remain later roadmap work.
+This is an Xorg/XFCE desktop session, not a custom Wayland compositor. The shell is the primary workspace UI, while xfwm4 handles application windows. A separate compositor/window-manager project and full input/focus/clipboard/suspend hardware qualification remain future work.
+
+## Verification
+
+The build pipeline compiles the Qt/C++ application, runs its CTest suite including the offscreen QML smoke test, installs it into the target rootfs, verifies the session/autostart wiring, and boots the target in QEMU using BIOS and UEFI. QEMU boot proves the graphical stack reaches userspace; it does not replace visual testing on physical hardware.

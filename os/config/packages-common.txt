@@ -64,3 +64,15 @@ xdg-utils
 x11-xserver-utils
 xvfb
 x11-utils
+
+# Qt 6 runtime and QML modules required by the Win-To-Linux desktop shell
+qt6-qpa-plugins
+qml6-module-qtqml
+qml6-module-qtqml-models
+qml6-module-qtqml-workerscript
+qml6-module-qtquick
+qml6-module-qtquick-controls
+qml6-module-qtquick-layouts
+qml6-module-qtquick-dialogs
+qml6-module-qtquick-window
+qml6-module-qtquick-templates
