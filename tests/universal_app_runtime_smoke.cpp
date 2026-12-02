@@ -1,5 +1,7 @@
 #include "universal_app_engine.h"
 #include <QCoreApplication>
+#include <QDir>
+#include <QFileInfo>
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QTextStream>
