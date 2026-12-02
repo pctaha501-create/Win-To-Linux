@@ -365,7 +365,7 @@ bool SystemInfo::launchWindowsFile(const QString&selectedPath){
  }
  auto capabilities=wtl::RuntimeCapabilities::detect();
  capabilities.wine=m_winePath;
- if(capabilities.winePrefix.isEmpty())capabilities.winePrefix=QDir::home().filePath(QStringLiteral(".wine"));
+ if(qEnvironmentVariable("WINEPREFIX").isEmpty())capabilities.winePrefix=QDir::home().filePath(QStringLiteral(".wine"));
  const auto plan=wtl::UniversalAppEngine::planLaunch(application,capabilities);
  if(!plan.supported){setStatus(plan.error);return false;}
  QProcess launcher;
