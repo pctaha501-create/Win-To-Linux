@@ -71,7 +71,7 @@ ApplicationFormat UniversalAppEngine::detectFormat(const QString&p){
  if(s=="snap" && f.size()>96 && magic(h,"hsqs",4))return ApplicationFormat::SnapPackage;
  if(magic(h,"PK\x03\x04",4)){if(s=="apk" && zipHasEntry(path,"AndroidManifest.xml"))return ApplicationFormat::AndroidPackage;if(s=="jar")return ApplicationFormat::JavaArchive;}
  if(magic(h,"\x7f""ELF",4)){const QByteArray appImageMagic=h.mid(8,3);if(appImageMagic==QByteArray("AI\x01",3)||appImageMagic==QByteArray("AI\x02",3))return ApplicationFormat::AppImage;return ApplicationFormat::NativeElf;}
- if(s=="flatpak")return ApplicationFormat::FlatpakBundle;
+ if(s=="flatpak" && magic(h,"flatpak",7) && f.size()>7)return ApplicationFormat::FlatpakBundle;
  QString i=interpreter(h);if(i.contains("python")||s=="py")return ApplicationFormat::PythonScript;
  if(i.endsWith("/sh")||i.endsWith("/bash")||i=="sh"||i=="bash"||s=="sh")return ApplicationFormat::ShellScript;
  return ApplicationFormat::Unknown;

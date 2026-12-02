@@ -17,7 +17,7 @@ int main() {
         if (executable) QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner | QFile::ReadGroup | QFile::ExeGroup | QFile::ReadOther | QFile::ExeOther);
         return true;
     };
-    const QString deb=temp.filePath("sample.deb"), badDeb=temp.filePath("bad.deb"), rpm=temp.filePath("sample.rpm"), exe=temp.filePath("sample.exe"), badExe=temp.filePath("bad.exe"), apk=temp.filePath("sample.apk"), badApk=temp.filePath("bad.apk"), py=temp.filePath("sample.py"), sh=temp.filePath("sample.sh"), elf=temp.filePath("sample-elf"), app1=temp.filePath("type1.AppImage"), app2=temp.filePath("type2.AppImage"), fakeApp=temp.filePath("fake.AppImage"), snap=temp.filePath("sample.snap"), fakeSnap=temp.filePath("fake.img"), msiDoc=temp.filePath("sample.doc");
+    const QString deb=temp.filePath("sample.deb"), badDeb=temp.filePath("bad.deb"), rpm=temp.filePath("sample.rpm"), exe=temp.filePath("sample.exe"), badExe=temp.filePath("bad.exe"), apk=temp.filePath("sample.apk"), badApk=temp.filePath("bad.apk"), py=temp.filePath("sample.py"), sh=temp.filePath("sample.sh"), elf=temp.filePath("sample-elf"), app1=temp.filePath("type1.AppImage"), app2=temp.filePath("type2.AppImage"), fakeApp=temp.filePath("fake.AppImage"), snap=temp.filePath("sample.snap"), fakeSnap=temp.filePath("fake.img"), msiDoc=temp.filePath("sample.doc"), flatpak=temp.filePath("sample.flatpak"), fakeFlatpak=temp.filePath("fake.flatpak"), jar=temp.filePath("sample.jar");
     auto arMember = [&](const QByteArray &name, const QByteArray &payload) { QByteArray h=name+"/"; h=h.leftJustified(16,' ')+QByteArray("0").leftJustified(12,' ')+QByteArray("0").leftJustified(6,' ')+QByteArray("0").leftJustified(6,' ')+QByteArray("100644").leftJustified(8,' ')+QByteArray::number(payload.size()).leftJustified(10,' ')+"`\n"; return h+payload+(payload.size()%2?QByteArray("\n"):QByteArray()); };
     QByteArray debBytes="!<arch>\n"+arMember("debian-binary","2.0\n")+arMember("control.tar.xz","x")+arMember("data.tar.xz","y");
     check(write(deb,debBytes),"valid DEB ar fixture"); check(write(badDeb,QByteArray("!<arch>\n")+"not a deb archive"),"invalid DEB lookalike fixture");
@@ -28,6 +28,8 @@ int main() {
     auto le32bytes=[](quint32 v){return QByteArray(1,char(v&255))+QByteArray(1,char((v>>8)&255))+QByteArray(1,char((v>>16)&255))+QByteArray(1,char((v>>24)&255));};
     auto zipWithEntry=[&](const QByteArray &name){QByteArray local=QByteArray::fromHex("504b0304")+QByteArray(22,0)+le16bytes(quint16(name.size()))+le16bytes(0)+name;QByteArray central=QByteArray::fromHex("504b0102")+QByteArray(24,0)+le16bytes(quint16(name.size()))+le16bytes(0)+le16bytes(0)+le16bytes(0)+le16bytes(0)+le32bytes(0)+le32bytes(0)+name;QByteArray end=QByteArray::fromHex("504b0506")+le16bytes(0)+le16bytes(0)+le16bytes(1)+le16bytes(1)+le32bytes(quint32(central.size()))+le32bytes(quint32(local.size()))+le16bytes(0);return local+central+end;};
     check(write(apk,zipWithEntry("AndroidManifest.xml")),"APK ZIP with manifest fixture"); check(write(badApk,zipWithEntry("not-an-android-app.txt")),"APK ZIP without manifest fixture");
+    check(write(jar,zipWithEntry("META-INF/MANIFEST.MF")),"JAR ZIP fixture");
+    check(write(flatpak,QByteArray("flatpak",7)+QByteArray(256,'f')),"Flatpak bundle magic fixture"); check(write(fakeFlatpak,QByteArray("not-flatpak",11)+QByteArray(256,'f')),"invalid Flatpak lookalike fixture");
     check(write(snap,QByteArray::fromHex("68737173")+QByteArray(128,'s')),"Snap SquashFS fixture"); check(write(fakeSnap,QByteArray::fromHex("68737173")+QByteArray(128,'s')),"generic SquashFS lookalike fixture");
     check(write(msiDoc,QByteArray::fromHex("d0cf11e0a1b11ae1")+QByteArray(128,'d')),"OLE document lookalike fixture");
     check(write(py,QByteArray::fromHex("23212f7573722f62696e2f656e7620707974686f6e330a7072696e7428276f6b27290a")),"Python fixture");
@@ -45,6 +47,9 @@ int main() {
     check(UniversalAppEngine::detectFormat(badApk)==ApplicationFormat::Unknown,"reject ZIP APK without AndroidManifest");
     check(UniversalAppEngine::detectFormat(snap)==ApplicationFormat::SnapPackage,"Snap extension and SquashFS signature");
     check(UniversalAppEngine::detectFormat(fakeSnap)==ApplicationFormat::Unknown,"reject generic SquashFS as Snap");
+    check(UniversalAppEngine::detectFormat(flatpak)==ApplicationFormat::FlatpakBundle,"validate Flatpak bundle magic");
+    check(UniversalAppEngine::detectFormat(fakeFlatpak)==ApplicationFormat::Unknown,"reject invalid Flatpak magic");
+    check(UniversalAppEngine::detectFormat(jar)==ApplicationFormat::JavaArchive,"JAR ZIP signature");
     check(UniversalAppEngine::detectFormat(py)==ApplicationFormat::PythonScript,"Python shebang");
     check(UniversalAppEngine::detectFormat(sh)==ApplicationFormat::ShellScript,"POSIX shell shebang");
     check(UniversalAppEngine::detectFormat(elf)==ApplicationFormat::NativeElf,"ELF signature");
@@ -52,7 +57,7 @@ int main() {
     check(UniversalAppEngine::detectFormat(app2)==ApplicationFormat::AppImage,"AppImage type 2 signature");
     check(UniversalAppEngine::detectFormat(fakeApp)==ApplicationFormat::NativeElf,"do not trust AppImage filename extension");
     const QString prefix=temp.filePath("isolated-prefix"); check(QDir().mkpath(prefix),"create isolated Wine prefix fixture"); check(write(QDir(prefix).filePath("system.reg"),"WINE REGISTRY Version 2"),"Wine prefix registry fixture");
-    RuntimeCapabilities caps; caps.wine="/usr/bin/wine"; caps.winePrefix=QFileInfo(prefix).canonicalFilePath(); caps.aptGet="/usr/bin/apt-get"; caps.pkexec="/usr/bin/pkexec"; caps.dnf="/usr/bin/dnf"; caps.waydroid="/usr/bin/waydroid"; caps.python3="/usr/bin/python3"; caps.shell="/usr/bin/sh";
+    RuntimeCapabilities caps; caps.wine="/usr/bin/wine"; caps.winePrefix=QFileInfo(prefix).canonicalFilePath(); caps.aptGet="/usr/bin/apt-get"; caps.pkexec="/usr/bin/pkexec"; caps.dnf="/usr/bin/dnf"; caps.waydroid="/usr/bin/waydroid"; caps.python3="/usr/bin/python3"; caps.shell="/usr/bin/sh"; caps.flatpak="/usr/bin/flatpak"; caps.java="/usr/bin/java";
     const auto windows=UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(exe),caps);
     check(windows.supported&&windows.backend==RuntimeBackend::Wine,"Wine selection");
     check(windows.arguments.size()==1&&windows.arguments.first()==QFileInfo(exe).canonicalFilePath(),"argument-safe Windows path");
@@ -85,6 +90,10 @@ int main() {
     check(apkPlan.supported&&apkPlan.backend==RuntimeBackend::Waydroid,"Waydroid APK plan");
     const auto shellPlan=UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(sh),caps);
     check(shellPlan.supported&&shellPlan.backend==RuntimeBackend::Shell,"shell launch plan");
+    const auto flatpakPlan=UniversalAppEngine::planInstall(UniversalAppEngine::inspect(flatpak),caps);
+    check(flatpakPlan.supported&&flatpakPlan.backend==RuntimeBackend::Flatpak,"Flatpak bundle install plan");
+    const auto javaPlan=UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(jar),caps);
+    check(javaPlan.supported&&javaPlan.backend==RuntimeBackend::Java&&javaPlan.arguments.first()=="-jar","Java archive launch plan");
     check(!UniversalAppEngine::isSafeApplicationId("../escape"),"reject traversal");
     check(!UniversalAppEngine::isSafeApplicationId("name;touch"),"reject shell metacharacter");
     check(UniversalAppEngine::isSafeApplicationId("org.example.app"),"accept application id");
