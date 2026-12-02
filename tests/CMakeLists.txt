@@ -45,3 +45,8 @@ add_test(NAME wtl-wine-prefix-controller-test COMMAND wtl-wine-prefix-controller
 add_executable(wtl-session-backend-test session_backend_test.cpp)
 target_link_libraries(wtl-session-backend-test PRIVATE wtl-core Qt6::Core)
 add_test(NAME wtl-session-backend-test COMMAND wtl-session-backend-test)
+
+add_executable(wtl-universal-application-controller-test universal_application_controller_test.cpp ../src/app/universal_application_controller.cpp ../src/app/universal_application_controller.h)
+target_include_directories(wtl-universal-application-controller-test PRIVATE ../src/app ../src/core)
+target_link_libraries(wtl-universal-application-controller-test PRIVATE wtl-core Qt6::Core)
+add_test(NAME wtl-universal-application-controller-test COMMAND wtl-universal-application-controller-test)

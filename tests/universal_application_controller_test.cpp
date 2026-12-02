@@ -1,0 +1,41 @@
+#include "universal_application_controller.h"
+#include <QCoreApplication>
+#include <QEventLoop>
+#include <QFile>
+#include <QTemporaryDir>
+#include <QTimer>
+#include <iostream>
+
+int main(int argc, char **argv) {
+    QCoreApplication app(argc, argv);
+    QTemporaryDir temp;
+    if (!temp.isValid()) return 1;
+    const QString scriptPath = temp.filePath("controller-smoke.sh");
+    QFile script(scriptPath);
+    if (!script.open(QIODevice::WriteOnly)) return 1;
+    script.write(QByteArray::fromHex("23212f62696e2f73680a6563686f20756e6976657273616c2d636f6e74726f6c6c65722d746573740a"));
+    script.close();
+    QFile::setPermissions(scriptPath, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner | QFile::ReadGroup | QFile::ExeGroup | QFile::ReadOther | QFile::ExeOther);
+
+    UniversalApplicationController controller;
+    const QVariantMap inspection = controller.inspectFile(scriptPath);
+    if (!inspection.value(QStringLiteral("valid")).toBool() || inspection.value(QStringLiteral("format")).toString() != QStringLiteral("shell-script") || !inspection.value(QStringLiteral("launchSupported")).toBool()) {
+        std::cerr << "FAIL: controller inspection" << char(10);
+        return 1;
+    }
+
+    QEventLoop loop;
+    QObject::connect(&controller, &UniversalApplicationController::runningChanged, &loop, [&] { if (!controller.running()) loop.quit(); });
+    if (!controller.launchFile(scriptPath)) {
+        std::cerr << "FAIL: controller did not start the script" << char(10);
+        return 1;
+    }
+    QTimer::singleShot(5000, &loop, &QEventLoop::quit);
+    loop.exec();
+    if (controller.running() || !controller.output().contains(QStringLiteral("universal-controller-test")) || !controller.status().contains(QStringLiteral("successfully"))) {
+        std::cerr << "FAIL: controller process completion/output" << char(10);
+        return 1;
+    }
+    std::cout << "PASS: universal application controller process launch" << char(10);
+    return 0;
+}

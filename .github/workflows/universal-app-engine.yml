@@ -24,6 +24,6 @@ jobs:
       - name: Configure
         run: cmake -S . -B "$RUNNER_TEMP/wtl-engine-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
       - name: Build universal app engine tests
-        run: cmake --build "$RUNNER_TEMP/wtl-engine-build" --target wtl-universal-app-engine-test --parallel 2
+        run: cmake --build "$RUNNER_TEMP/wtl-engine-build" --target wtl-universal-app-engine-test wtl-universal-application-controller-test --parallel 2
       - name: Run universal app engine tests
-        run: ctest --test-dir "$RUNNER_TEMP/wtl-engine-build" --output-on-failure -R '^wtl-universal-app-engine-test$'
+        run: ctest --test-dir "$RUNNER_TEMP/wtl-engine-build" --output-on-failure -R '^wtl-universal-(app-engine|application-controller)-test$'
