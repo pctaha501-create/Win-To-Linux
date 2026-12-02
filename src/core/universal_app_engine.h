@@ -11,6 +11,7 @@ struct ApplicationPlan { RuntimeBackend backend=RuntimeBackend::Unsupported; QSt
 class UniversalAppEngine final {
 public:
  static ApplicationDescriptor inspect(const QString&);
+ static bool isValidWinePrefix(const QString&);
  static ApplicationFormat detectFormat(const QString&);
  static ApplicationPlan planLaunch(const ApplicationDescriptor&,const RuntimeCapabilities&);
  static ApplicationPlan planInstall(const ApplicationDescriptor&,const RuntimeCapabilities&);
