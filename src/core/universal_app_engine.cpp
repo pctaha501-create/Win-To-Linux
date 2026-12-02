@@ -19,9 +19,9 @@ ApplicationFormat UniversalAppEngine::detectFormat(const QString&p){
  if(magic(h,"\xed\xab\xee\xdb",4))return ApplicationFormat::RpmPackage;
  if(magic(h,"MZ",2))return s=="msi"?ApplicationFormat::WindowsInstaller:ApplicationFormat::WindowsExecutable;
  if(magic(h,"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1",8))return ApplicationFormat::WindowsInstaller;
- if(magic(h,"hsqs",4)||s=="snap")return ApplicationFormat::SnapPackage;
+ if(magic(h,"hsqs",4))return ApplicationFormat::SnapPackage;
  if(magic(h,"PK\x03\x04",4)){if(s=="apk")return ApplicationFormat::AndroidPackage;if(s=="jar")return ApplicationFormat::JavaArchive;}
- if(magic(h,"\x7f""ELF",4)){if(h.mid(8,3)==QByteArray("AI\x02",3)||s=="appimage")return ApplicationFormat::AppImage;return ApplicationFormat::NativeElf;}
+ if(magic(h,"\x7f""ELF",4)){const QByteArray appImageMagic=h.mid(8,3);if(appImageMagic==QByteArray("AI\x01",3)||appImageMagic==QByteArray("AI\x02",3))return ApplicationFormat::AppImage;return ApplicationFormat::NativeElf;}
  if(s=="flatpak")return ApplicationFormat::FlatpakBundle;
  QString i=interpreter(h);if(i.contains("python")||s=="py")return ApplicationFormat::PythonScript;
  if(i.endsWith("/sh")||i.endsWith("/bash")||i=="sh"||i=="bash"||s=="sh")return ApplicationFormat::ShellScript;

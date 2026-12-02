@@ -3,9 +3,23 @@ name: Universal app engine CI
 on:
   push:
     branches: [main, 'distro/**']
-    paths: ['src/core/**', 'tests/universal_app_engine_test.cpp', 'tests/CMakeLists.txt', 'CMakeLists.txt', '.github/workflows/universal-app-engine.yml']
+    paths:
+      - 'src/core/**'
+      - 'src/app/universal_application_controller.*'
+      - 'tests/universal_app_engine_test.cpp'
+      - 'tests/universal_application_controller_test.cpp'
+      - 'tests/CMakeLists.txt'
+      - 'CMakeLists.txt'
+      - '.github/workflows/universal-app-engine.yml'
   pull_request:
-    paths: ['src/core/**', 'tests/universal_app_engine_test.cpp', 'tests/CMakeLists.txt', 'CMakeLists.txt', '.github/workflows/universal-app-engine.yml']
+    paths:
+      - 'src/core/**'
+      - 'src/app/universal_application_controller.*'
+      - 'tests/universal_app_engine_test.cpp'
+      - 'tests/universal_application_controller_test.cpp'
+      - 'tests/CMakeLists.txt'
+      - 'CMakeLists.txt'
+      - '.github/workflows/universal-app-engine.yml'
   workflow_dispatch:
 
 permissions:

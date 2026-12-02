@@ -16,7 +16,7 @@ int main() {
         if (executable) QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner | QFile::ReadGroup | QFile::ExeGroup | QFile::ReadOther | QFile::ExeOther);
         return true;
     };
-    const QString deb=temp.filePath("sample.deb"), rpm=temp.filePath("sample.rpm"), exe=temp.filePath("sample.exe"), apk=temp.filePath("sample.apk"), py=temp.filePath("sample.py"), sh=temp.filePath("sample.sh"), elf=temp.filePath("sample-elf");
+    const QString deb=temp.filePath("sample.deb"), rpm=temp.filePath("sample.rpm"), exe=temp.filePath("sample.exe"), apk=temp.filePath("sample.apk"), py=temp.filePath("sample.py"), sh=temp.filePath("sample.sh"), elf=temp.filePath("sample-elf"), app1=temp.filePath("type1.AppImage"), app2=temp.filePath("type2.AppImage"), fakeApp=temp.filePath("fake.AppImage");
     check(write(deb,QByteArray::fromHex("213c617263683e0a636f6e74726f6c")),"DEB fixture");
     check(write(rpm,QByteArray::fromHex("edabeedb")+"payload"),"RPM fixture");
     check(write(exe,"MZ"+QByteArray(20,'x')),"EXE fixture");
@@ -24,6 +24,9 @@ int main() {
     check(write(py,QByteArray::fromHex("23212f7573722f62696e2f656e7620707974686f6e330a7072696e7428276f6b27290a")),"Python fixture");
     check(write(sh,QByteArray::fromHex("23212f62696e2f73680a6563686f206f6b0a")),"shell fixture");
     check(write(elf,QByteArray::fromHex("7f454c46")+QByteArray(20,char(0)),true),"ELF fixture");
+    check(write(app1,QByteArray::fromHex("7f454c46")+QByteArray(4,char(0))+QByteArray("AI\x01",3)+QByteArray(20,char(0)),true),"AppImage type 1 fixture");
+    check(write(app2,QByteArray::fromHex("7f454c46")+QByteArray(4,char(0))+QByteArray("AI\x02",3)+QByteArray(20,char(0)),true),"AppImage type 2 fixture");
+    check(write(fakeApp,QByteArray::fromHex("7f454c46")+QByteArray(40,char(0)),true),"plain ELF with AppImage suffix fixture");
     check(UniversalAppEngine::detectFormat(deb)==ApplicationFormat::DebianPackage,"DEB magic");
     check(UniversalAppEngine::detectFormat(rpm)==ApplicationFormat::RpmPackage,"RPM magic");
     check(UniversalAppEngine::detectFormat(exe)==ApplicationFormat::WindowsExecutable,"EXE magic");
@@ -31,6 +34,9 @@ int main() {
     check(UniversalAppEngine::detectFormat(py)==ApplicationFormat::PythonScript,"Python shebang");
     check(UniversalAppEngine::detectFormat(sh)==ApplicationFormat::ShellScript,"POSIX shell shebang");
     check(UniversalAppEngine::detectFormat(elf)==ApplicationFormat::NativeElf,"ELF signature");
+    check(UniversalAppEngine::detectFormat(app1)==ApplicationFormat::AppImage,"AppImage type 1 signature");
+    check(UniversalAppEngine::detectFormat(app2)==ApplicationFormat::AppImage,"AppImage type 2 signature");
+    check(UniversalAppEngine::detectFormat(fakeApp)==ApplicationFormat::NativeElf,"do not trust AppImage filename extension");
     RuntimeCapabilities caps; caps.wine="/usr/bin/wine"; caps.aptGet="/usr/bin/apt-get"; caps.dnf="/usr/bin/dnf"; caps.waydroid="/usr/bin/waydroid"; caps.python3="/usr/bin/python3"; caps.shell="/usr/bin/sh";
     const auto windows=UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(exe),caps);
     check(windows.supported&&windows.backend==RuntimeBackend::Wine,"Wine selection");
