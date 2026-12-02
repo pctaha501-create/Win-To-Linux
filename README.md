@@ -1,4 +1,4 @@
-# Win-To-Linux
+# NoEmolaturOS
 
 A cross-distribution Linux desktop workspace inspired by Windows 11, built with C++20, Qt 6/QML, CMake, and Ninja.
 
@@ -15,7 +15,7 @@ Current milestone: a Qt Quick preview shell running inside the existing Linux de
 - XDG desktop-entry parsing with dedicated unit tests, hidden/NoDisplay filtering, canonical-path allowlisting, and launch via QProcess argument lists.
 - Host-native tool inventory based only on executables actually found on PATH, with extra checks for common Kali security tools.
 - Persistent light/dark preference, in-shell section switcher (Ctrl+Alt+Tab), native compositor Alt+Tab window switching, and same-user process inspection/confirmed SIGTERM.
-- Start search combines installed applications with direct shortcuts to Win-To-Linux sections; its Settings-result navigation is covered by the headless UI smoke test.
+- Start search combines installed applications with direct shortcuts to NoEmolaturOS sections; its Settings-result navigation is covered by the headless UI smoke test.
 - Start/search Terminal launches an installed terminal emulator from PATH in the user's home directory; it reports when none is installed and never installs packages automatically.
 - Session launchers sanitize inherited Qt platform/plugin overrides, covered by fake-process regression tests.
 - Responsive Start, notification, and Quick Settings popups; Start menu contents scroll at short window heights, with minimum-size behavior asserted by the QML smoke test.
@@ -28,7 +28,7 @@ Current milestone: a Qt Quick preview shell running inside the existing Linux de
 - A dedicated desktop-entry launch integration test exercises real `QProcess` launching against a fake executable and verifies that shell metacharacters are passed literally.
 - Per-user install/uninstall scripts, desktop launcher, C++ unit tests, headless QML smoke test, install-staging checks, and GitHub Actions CI.
 - CI launches the actual Qt shell in a disposable nested Weston Wayland session (software rendering) and uses a bounded gdb-backed startup smoke to detect crashes; taskbar icon controls include accessible names, and the headless functional test checks taskbar actions plus common keyboard shortcuts.
-- Full-app build/test matrix for Ubuntu 24.04, Kali Rolling, Debian 13, Fedora, Rocky Linux 10, Arch Linux, and openSUSE Tumbleweed (`.github/workflows/full-build-matrix.yml`); all seven jobs passed on [verified run 39056466902](https://github.com/pctaha501-create/Win-To-Linux/actions/runs/39056466902).
+- Full-app build/test matrix for Ubuntu 24.04, Kali Rolling, Debian 13, Fedora, Rocky Linux 10, Arch Linux, and openSUSE Tumbleweed (`.github/workflows/full-build-matrix.yml`); all seven jobs passed on [verified run 39056466902](https://github.com/pctaha501-create/NoEmolaturOS/actions/runs/39056466902).
 
 ## Command-line diagnostics
 
@@ -48,7 +48,7 @@ Install build-essential, cmake, ninja-build, qt6-base-dev, qt6-wayland, qt6-decl
 
 ### Optional isolated preview
 
-1. Install **Weston** (preferred for a nested multi-window desktop) or **Cage** (fallback) using your distribution's package manager; Win-To-Linux does not install either automatically.
+1. Install **Weston** (preferred for a nested multi-window desktop) or **Cage** (fallback) using your distribution's package manager; NoEmolaturOS does not install either automatically.
 2. Log in to an existing Wayland desktop session.
 3. Run `~/.local/bin/win-to-linux-isolated-preview`.
 4. Exit the preview to return to your existing desktop.
@@ -77,7 +77,7 @@ See docs/architecture.md, docs/installation.md, docs/roadmap.md, and docs/standa
 
 ## AI Screen Share (MCP)
 
-Win-To-Linux includes an **AI Screen Share** section that creates a private session through the existing The End Screen Share service. Select **Create MCP**, open the generated host link on the computer to share, and approve the browser's native screen picker. The app also provides the existing remote MCP endpoint and a copyable connection guide for an AI client.
+NoEmolaturOS includes an **AI Screen Share** section that creates a private session through the existing The End Screen Share service. Select **Create MCP**, open the generated host link on the computer to share, and approve the browser's native screen picker. The app also provides the existing remote MCP endpoint and a copyable connection guide for an AI client.
 
 - MCP endpoint: `https://mcp.the-end.shop/mcp`
 - Screen-share session API: `https://screen-share.the-end.shop/api/sessions`

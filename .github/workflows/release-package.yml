@@ -33,7 +33,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          VERSION="$(sed -n 's/^project(Win-To-Linux VERSION \([^ ]*\).*/\1/p' CMakeLists.txt | head -n1)"
+          VERSION="$(sed -n 's/^project(NoEmolaturOS VERSION \([^ ]*\).*/\1/p' CMakeLists.txt | head -n1)"
           test -n "$VERSION"
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then
             test "${GITHUB_REF_NAME#v}" = "$VERSION" || { echo "Tag $GITHUB_REF_NAME does not match CMake version $VERSION" >&2; exit 1; }

@@ -1,6 +1,6 @@
 # Build, install, run, and remove
 
-Win-To-Linux currently provides a Qt/QML desktop-shell preview. It runs as your user inside an existing Wayland session; it does not yet replace GNOME/KDE, provide its own login session, or include a standalone compositor.
+NoEmolaturOS currently provides a Qt/QML desktop-shell preview. It runs as your user inside an existing Wayland session; it does not yet replace GNOME/KDE, provide its own login session, or include a standalone compositor.
 
 ## Build and test
 
@@ -12,7 +12,7 @@ sh scripts/build.sh
 
 ## Install for the current user
 
-Run `sh scripts/install-user.sh` without `sudo`. The script builds/tests, installs to `~/.local`, and installs a user service at `~/.config/systemd/user/Win-To-Linux.service` (or `$XDG_CONFIG_HOME/systemd/user` if configured). The direct shell command is `~/.local/bin/Winux11`; use `~/.local/bin/Winux11 --help` for CLI options.
+Run `sh scripts/install-user.sh` without `sudo`. The script builds/tests, installs to `~/.local`, and installs a user service at `~/.config/systemd/user/NoEmolaturOS.service` (or `$XDG_CONFIG_HOME/systemd/user` if configured). The direct shell command is `~/.local/bin/Winux11`; use `~/.local/bin/Winux11 --help` for CLI options.
 
 Before starting the nested preview, run the read-only readiness check:
 
@@ -26,14 +26,14 @@ Start/restart from a terminal inside an existing Wayland desktop session:
 
 ```sh
 systemctl --user daemon-reload
-systemctl --user start Win-To-Linux.service
+systemctl --user start NoEmolaturOS.service
 # later:
-systemctl --user restart Win-To-Linux.service
-systemctl --user status Win-To-Linux.service
-journalctl --user -u Win-To-Linux.service -e
+systemctl --user restart NoEmolaturOS.service
+systemctl --user status NoEmolaturOS.service
+journalctl --user -u NoEmolaturOS.service -e
 ```
 
-The service is deliberately user-scoped. A graphical app should not be launched as root, and a system-level `systemctl restart Win-To-Linux` unit cannot safely infer which logged-in user's Wayland session to attach to. The supported command is therefore `systemctl --user restart Win-To-Linux.service`. Start it only from an active Wayland desktop with Weston or Cage installed. Weston is preferred for a nested multi-window desktop; Cage is the fallback. The launcher refuses unsafe direct-display/TTY starts. The service is not enabled automatically.
+The service is deliberately user-scoped. A graphical app should not be launched as root, and a system-level `systemctl restart NoEmolaturOS` unit cannot safely infer which logged-in user's Wayland session to attach to. The supported command is therefore `systemctl --user restart NoEmolaturOS.service`. Start it only from an active Wayland desktop with Weston or Cage installed. Weston is preferred for a nested multi-window desktop; Cage is the fallback. The launcher refuses unsafe direct-display/TTY starts. The service is not enabled automatically.
 
 ## Uninstall
 

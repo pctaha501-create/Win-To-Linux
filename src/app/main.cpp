@@ -23,7 +23,7 @@
 #include <cstring>
 namespace {
 bool hasArgument(int argc,char **argv,const char *wanted){for(int i=1;i<argc;++i)if(std::strcmp(argv[i],wanted)==0)return true;return false;}
-void configureApplication(){QCoreApplication::setApplicationName("Win-To-Linux");QCoreApplication::setApplicationVersion(QStringLiteral(WTL_VERSION));QCoreApplication::setOrganizationName("Win-To-Linux");}
+void configureApplication(){QCoreApplication::setApplicationName("NoEmolaturOS");QCoreApplication::setApplicationVersion(QStringLiteral(WTL_VERSION));QCoreApplication::setOrganizationName("NoEmolaturOS");}
 void printSystemInfo(const SystemInfo &system){
  qInfo().noquote()<<"Distribution:"<<system.distribution();
  qInfo().noquote()<<"ID:"<<system.distroId();
@@ -48,7 +48,7 @@ int main(int argc,char**argv){
  if(hasArgument(argc,argv,"--help")||hasArgument(argc,argv,"-h")||hasArgument(argc,argv,"--version")||hasArgument(argc,argv,"--system")||hasArgument(argc,argv,"--session-check")||hasArgument(argc,argv,"--diagnostic-report")||hasArgument(argc,argv,"--preview-check")||hasArgument(argc,argv,"--standalone-check")){
   QCoreApplication app(argc,argv);configureApplication();
   if(hasArgument(argc,argv,"--help")||hasArgument(argc,argv,"-h")){
-   qInfo().noquote()<<"Win-To-Linux "<<QCoreApplication::applicationVersion();
+   qInfo().noquote()<<"NoEmolaturOS "<<QCoreApplication::applicationVersion();
    qInfo().noquote()<<"Usage: Winux11 [OPTION]";
    qInfo().noquote()<<"  --help, -h             Show this help without opening the GUI";
    qInfo().noquote()<<"  --version              Print version";
@@ -83,10 +83,10 @@ int main(int argc,char**argv){
  engine.rootContext()->setContextProperty("winePrefixController",&winePrefixController);
  QObject::connect(&engine,&QQmlApplicationEngine::objectCreationFailed,&app,[](){QCoreApplication::exit(1);},Qt::QueuedConnection);
  engine.load(QUrl("qrc:/qml/Main.qml"));
- if(engine.rootObjects().isEmpty()){qCritical()<<"Unable to load Win-To-Linux shell.";return 1;}
+ if(engine.rootObjects().isEmpty()){qCritical()<<"Unable to load NoEmolaturOS shell.";return 1;}
  if(hasArgument(argc,argv,"--smoke-test")){
   QObject *root=engine.rootObjects().constFirst();
-   if(root->findChild<QObject *>(QStringLiteral("previousWorkspaceShortcut"))){qCritical()<<"Win-To-Linux must not intercept Alt+Tab from the native window manager.";return 1;}
+   if(root->findChild<QObject *>(QStringLiteral("previousWorkspaceShortcut"))){qCritical()<<"NoEmolaturOS must not intercept Alt+Tab from the native window manager.";return 1;}
   root->setProperty("width",820);root->setProperty("height",560);QCoreApplication::processEvents();
   const QStringList requiredControls{
    QStringLiteral("workspaceSwitcher"),QStringLiteral("workspaceSwitcherShortcut"),

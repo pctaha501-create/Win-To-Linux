@@ -7,7 +7,7 @@
 5. Compatibility layer: Wine/Bottles detection and confirmed launch of selected .exe/.msi files through Wine.
 6. Session readiness diagnostics: read session environment variables, verify XDG_RUNTIME_DIR ownership/permissions, and list known compositor executables present on PATH. This module is diagnostic only; it does not start a compositor or change login managers.
 
-Win-To-Linux is not a new kernel and must not hide the host distribution's native tools.
+NoEmolaturOS is not a new kernel and must not hide the host distribution's native tools.
 
 ## Distribution discovery
 The detector parses key/value lines from /etc/os-release without sourcing or executing the file. It recognizes Debian-family, Red Hat-family, Arch-family, and openSUSE systems. Unknown systems remain generic. Package-manager discovery checks executable files on PATH.

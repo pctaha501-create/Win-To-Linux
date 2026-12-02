@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import QtQuick.Dialogs
 ApplicationWindow {
  id: win; visible: true; width: 1120; height: 720; minimumWidth: 820; minimumHeight: 560
- title: "Win-To-Linux"; color: light ? "#f1f4f8" : "#10141b"
+ title: "NoEmolaturOS"; color: light ? "#f1f4f8" : "#10141b"
  property int page: 0
  property bool light: systemInfo.lightAppearance
  property string search: ""
@@ -36,7 +36,7 @@ ApplicationWindow {
   height: 0; color: win.panel; border.color: win.borderColor
   RowLayout { anchors.fill: parent; anchors.leftMargin: 20; anchors.rightMargin: 20
    Rectangle { width: 34; height: 34; radius: 9; color: "#5b8cff"; Text { anchors.centerIn: parent; text: "W"; color: "white"; font.bold: true; font.pixelSize: 20 } }
-   ColumnLayout { spacing: 0; Label { text: "Win-To-Linux"; color: win.fg; font.bold: true; font.pixelSize: 17 } Label { text: "Linux desktop workspace"; color: win.muted; font.pixelSize: 11 } }
+   ColumnLayout { spacing: 0; Label { text: "NoEmolaturOS"; color: win.fg; font.bold: true; font.pixelSize: 17 } Label { text: "Linux desktop workspace"; color: win.muted; font.pixelSize: 11 } }
    Item { Layout.fillWidth: true }
    Label { text: systemInfo.distribution; color: win.muted }
   }
@@ -139,7 +139,7 @@ ApplicationWindow {
     id: startMenuColumn; x: 24; y: 24; width: Math.max(0, startMenuScroll.width - 48); height: implicitHeight; spacing: 13
    TextField {
     id: startSearchField; objectName: "startSearchField"
-    placeholderText: "Search apps and Win-To-Linux sections"
+    placeholderText: "Search apps and NoEmolaturOS sections"
     text: win.startSearch; onTextChanged: win.startSearch=text
     Layout.fillWidth: true; implicitHeight: 42
     background: Rectangle { radius: 7; color: win.panel; border.color: win.light ? "#9aa8bc" : "#586273" }
@@ -373,7 +373,7 @@ ApplicationWindow {
   contentItem: ColumnLayout {
    anchors.fill: parent; anchors.margins: 18; spacing: 12
    Label { text: "Section switcher"; color: win.fg; font.pixelSize: 18; font.bold: true }
-   Label { text: "Choose a Win-To-Linux section. Use Alt+Tab for application windows in your desktop compositor."; color: win.muted; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+   Label { text: "Choose a NoEmolaturOS section. Use Alt+Tab for application windows in your desktop compositor."; color: win.muted; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
    GridLayout { Layout.fillWidth: true; Layout.fillHeight: true; columns: 2; rowSpacing: 8; columnSpacing: 8
     Repeater { model: [{label:"Overview",glyph:"⌂"},{label:"Applications",glyph:"▦"},{label:"Linux System",glyph:"⌘"},{label:"Package Manager",glyph:"▤"},{label:"Settings",glyph:"⚙"},{label:"Processes",glyph:"▥"},{label:"Windows Apps",glyph:"▣"},{label:"Files",glyph:"📁"},{label:"AI Screen Share",glyph:"◉"}]
      delegate: Button { required property int index; required property var modelData; Layout.fillWidth: true; Layout.fillHeight: true
@@ -411,7 +411,7 @@ ApplicationWindow {
      color: win.panel; border.color: win.borderColor
      ColumnLayout {
       anchors.fill: parent; anchors.margins: 10; spacing: 4
-      RowLayout { Layout.fillWidth: true; Label { text: "Win-To-Linux"; color: win.fg; font.bold: true; Layout.fillWidth: true } Label { text: modelData.time; color: win.muted; font.pixelSize: 10 } }
+      RowLayout { Layout.fillWidth: true; Label { text: "NoEmolaturOS"; color: win.fg; font.bold: true; Layout.fillWidth: true } Label { text: modelData.time; color: win.muted; font.pixelSize: 10 } }
       Label { id: notificationText; Layout.fillWidth: true; text: modelData.message; color: win.muted; wrapMode: Text.WordWrap }
      }
     }
@@ -492,7 +492,7 @@ ApplicationWindow {
        }
       }
      }
-     Label { anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 18; text: "Win-To-Linux"; color: "#c8ddff"; opacity: 0.7; font.pixelSize: 12 }
+     Label { anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 18; text: "NoEmolaturOS"; color: "#c8ddff"; opacity: 0.7; font.pixelSize: 12 }
     }
     ColumnLayout {
      spacing: 10
@@ -548,7 +548,7 @@ ApplicationWindow {
       RowLayout { anchors.fill: parent; anchors.margins: 17; ColumnLayout { Layout.fillWidth: true; Label { text: "Light appearance"; color: win.fg; font.bold: true } Label { text: "Switch and save the shell appearance."; color: win.muted; font.pixelSize: 11 } } Switch { checked: systemInfo.lightAppearance; onToggled: systemInfo.lightAppearance=checked } }
      }
      Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 105; radius: 12; color: win.panel; border.color: win.borderColor
-      ColumnLayout { anchors.fill: parent; anchors.margins: 17; spacing: 5; Label { text: "About Win-To-Linux"; color: win.fg; font.bold: true } Label { text: "Version 0.2.0 · C++20 · Qt 6"; color: win.muted } Label { text: "Runs inside the current desktop; it is not a replacement login session."; color: win.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true } }
+      ColumnLayout { anchors.fill: parent; anchors.margins: 17; spacing: 5; Label { text: "About NoEmolaturOS"; color: win.fg; font.bold: true } Label { text: "Version 0.2.0 · C++20 · Qt 6"; color: win.muted } Label { text: "Runs inside the current desktop; it is not a replacement login session."; color: win.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true } }
      }
      Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 220; radius: 12; color: win.panel; border.color: win.borderColor
       ColumnLayout { anchors.fill: parent; anchors.margins: 17; spacing: 7
@@ -628,7 +628,7 @@ ApplicationWindow {
       Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 132; radius: 12; color: win.panel; border.color: win.borderColor
        ColumnLayout { anchors.fill: parent; anchors.margins: 18; spacing: 8
         Label { text: "Windows compatibility"; color: win.fg; font.pixelSize: 17; font.bold: true }
-        Label { text: systemInfo.wineAvailable ? ("Wine detected: "+systemInfo.winePath) : "Wine was not found on PATH. Win-To-Linux will not install it automatically."; color: win.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+        Label { text: systemInfo.wineAvailable ? ("Wine detected: "+systemInfo.winePath) : "Wine was not found on PATH. NoEmolaturOS will not install it automatically."; color: win.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true }
         Label { text: systemInfo.bottlesAvailable ? ("Bottles detected: "+systemInfo.bottlesPath) : "Bottles: not detected"; color: win.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true }
        }
       }
@@ -642,7 +642,7 @@ ApplicationWindow {
       Rectangle { Layout.fillWidth: true; Layout.minimumHeight: 238; radius: 12; color: win.panel; border.color: win.borderColor
        ColumnLayout { anchors.fill: parent; anchors.margins: 18; spacing: 10
         Label { text: "Isolated Wine prefixes"; color: win.fg; font.pixelSize: 17; font.bold: true }
-        Label { text: "Keep each application's Windows registry and configuration in a separate managed prefix. Prefixes are stored only under the path below; Win-To-Linux will not install Wine or Windows applications automatically."; color: win.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+        Label { text: "Keep each application's Windows registry and configuration in a separate managed prefix. Prefixes are stored only under the path below; NoEmolaturOS will not install Wine or Windows applications automatically."; color: win.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true }
         Label { text: winePrefixController.rootDirectory; color: win.muted; font.pixelSize: 10; wrapMode: Text.WrapAnywhere; Layout.fillWidth: true }
         RowLayout {
          Layout.fillWidth: true; spacing: 8
