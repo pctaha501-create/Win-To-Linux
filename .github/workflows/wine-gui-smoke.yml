@@ -1,4 +1,4 @@
-name: Wine GUI compatibility smoke
+name: NoEmolaturOS Wine GUI compatibility smoke
 
 on:
   workflow_dispatch:
@@ -13,6 +13,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: noemolaturos-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   wine-gui:

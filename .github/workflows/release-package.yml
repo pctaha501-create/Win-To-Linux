@@ -8,6 +8,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: noemolaturos-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   package:
     runs-on: ubuntu-24.04
@@ -38,11 +42,11 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then
             test "${GITHUB_REF_NAME#v}" = "$VERSION" || { echo "Tag $GITHUB_REF_NAME does not match CMake version $VERSION" >&2; exit 1; }
           fi
-          mkdir -p stage/usr/share/doc/win-to-linux
+          mkdir -p stage/usr/share/doc/noemolaturos
           cmake --install build --prefix "$PWD/stage/usr"
-          install -m 0644 README.md stage/usr/share/doc/win-to-linux/README.md
-          cp -R docs stage/usr/share/doc/win-to-linux/
-          ARCHIVE="win-to-linux-${VERSION}-linux-x86_64.tar.gz"
+          install -m 0644 README.md stage/usr/share/doc/noemolaturos/README.md
+          cp -R docs stage/usr/share/doc/noemolaturos/
+          ARCHIVE="noemolaturos-${VERSION}-linux-x86_64.tar.gz"
           tar -C stage -czf "$ARCHIVE" usr
           sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"
           printf 'Package version: %s\nArchive: %s\n' "$VERSION" "$ARCHIVE"
@@ -50,10 +54,10 @@ jobs:
       - name: Upload portable package artifact
         uses: actions/upload-artifact@v4
         with:
-          name: win-to-linux-linux-x86_64
+          name: noemolaturos-linux-x86_64
           path: |
-            win-to-linux-*-linux-x86_64.tar.gz
-            win-to-linux-*-linux-x86_64.tar.gz.sha256
+            noemolaturos-*-linux-x86_64.tar.gz
+            noemolaturos-*-linux-x86_64.tar.gz.sha256
           if-no-files-found: error
           retention-days: 30
       - name: Publish tagged GitHub Release
@@ -61,6 +65,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            win-to-linux-*-linux-x86_64.tar.gz
-            win-to-linux-*-linux-x86_64.tar.gz.sha256
+            noemolaturos-*-linux-x86_64.tar.gz
+            noemolaturos-*-linux-x86_64.tar.gz.sha256
           generate_release_notes: true

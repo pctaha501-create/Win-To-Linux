@@ -91,7 +91,7 @@ else
     crash_status=$?
     [ "$crash_status" -ne 124 ] || { echo 'Nested compositor crash supervision timed out.' >&2; exit 1; }
 fi
-grep -q 'Nested Weston exited while Win-To-Linux was running' "$TMP/compositor-crash.log"
+grep -q 'Nested Weston exited while NoEmolaturOS was running' "$TMP/compositor-crash.log"
 if find "$runtime" -maxdepth 1 -name 'win-to-linux-preview-*' -print | grep -q .; then
     echo 'Nested preview left a watchdog marker behind.' >&2
     exit 1
