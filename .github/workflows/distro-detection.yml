@@ -38,15 +38,20 @@ jobs:
             install: "pacman -Sy --noconfirm gcc pkgconf qt6-base"
           - name: openSUSE
             image: opensuse/tumbleweed
-            install: "zypper --non-interactive addrepo --no-check --refresh https://download.opensuse.org/tumbleweed/repo/oss/ repo-oss-https && zypper --non-interactive modifyrepo --disable repo-oss && for attempt in 1 2 3 4 5; do zypper --gpg-auto-import-keys --non-interactive refresh --force && zypper --gpg-auto-import-keys --non-interactive install --no-recommends --allow-downgrade --force-resolution gcc-c++ pkgconf-pkg-config qt6-base-devel && break; [ $attempt -lt 5 ] || exit 1; sleep 10; done"
+            install: "zypper --non-interactive addrepo --no-check --refresh "$OPENSUSE_OSS_MIRROR" repo-oss-healthy && zypper --non-interactive modifyrepo --disable repo-oss && for attempt in 1 2 3 4 5; do zypper --gpg-auto-import-keys --non-interactive refresh --force && zypper --gpg-auto-import-keys --non-interactive install --no-recommends --allow-downgrade --force-resolution gcc-c++ pkgconf-pkg-config qt6-base-devel && break; [ $attempt -lt 5 ] || exit 1; sleep 10; done"
     steps:
       - uses: actions/checkout@v4
+      - name: Select a healthy openSUSE OSS mirror
+        if: matrix.name == 'openSUSE'
+        id: opensuse-mirror
+        run: python3 .github/scripts/select-opensuse-mirror.py
       - name: Compile and run distro regression tests inside ${{matrix.image}}
         env:
           DISTRO_IMAGE: ${{matrix.image}}
           DISTRO_INSTALL: ${{matrix.install}}
+          OPENSUSE_OSS_MIRROR: ${{ steps.opensuse-mirror.outputs.url }}
         run: |
-          docker run --rm \
+          docker run --rm -e OPENSUSE_OSS_MIRROR="$OPENSUSE_OSS_MIRROR" \
             -v "$GITHUB_WORKSPACE:/src:ro" \
             -w /src \
             "$DISTRO_IMAGE" sh -lc "$DISTRO_INSTALL && g++ -std=c++20 -fPIC -Isrc/core \$(pkg-config --cflags Qt6Core) tests/distro_detector_test.cpp src/core/distro_detector.cpp \$(pkg-config --libs Qt6Core) -o /tmp/wtl-distro-detector-test && /tmp/wtl-distro-detector-test"
