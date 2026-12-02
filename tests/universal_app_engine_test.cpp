@@ -1,6 +1,7 @@
 #include "universal_app_engine.h"
 #include <QFile>
 #include <QFileInfo>
+#include <QDir>
 #include <QTemporaryDir>
 #include <iostream>
 using namespace wtl;
@@ -37,10 +38,23 @@ int main() {
     check(UniversalAppEngine::detectFormat(app1)==ApplicationFormat::AppImage,"AppImage type 1 signature");
     check(UniversalAppEngine::detectFormat(app2)==ApplicationFormat::AppImage,"AppImage type 2 signature");
     check(UniversalAppEngine::detectFormat(fakeApp)==ApplicationFormat::NativeElf,"do not trust AppImage filename extension");
-    RuntimeCapabilities caps; caps.wine="/usr/bin/wine"; caps.aptGet="/usr/bin/apt-get"; caps.dnf="/usr/bin/dnf"; caps.waydroid="/usr/bin/waydroid"; caps.python3="/usr/bin/python3"; caps.shell="/usr/bin/sh";
+    const QString prefix=temp.filePath("isolated-prefix"); check(QDir().mkpath(prefix),"create isolated Wine prefix fixture"); check(write(QDir(prefix).filePath("system.reg"),"WINE REGISTRY Version 2"),"Wine prefix registry fixture");
+    RuntimeCapabilities caps; caps.wine="/usr/bin/wine"; caps.winePrefix=QFileInfo(prefix).canonicalFilePath(); caps.aptGet="/usr/bin/apt-get"; caps.dnf="/usr/bin/dnf"; caps.waydroid="/usr/bin/waydroid"; caps.python3="/usr/bin/python3"; caps.shell="/usr/bin/sh";
     const auto windows=UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(exe),caps);
     check(windows.supported&&windows.backend==RuntimeBackend::Wine,"Wine selection");
     check(windows.arguments.size()==1&&windows.arguments.first()==QFileInfo(exe).canonicalFilePath(),"argument-safe Windows path");
+    check(windows.environment.value("WINEPREFIX")==QFileInfo(prefix).canonicalFilePath(),"Wine launch is bound to isolated prefix");
+    RuntimeCapabilities noPrefix=caps; noPrefix.winePrefix.clear();
+    check(!UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(exe),noPrefix).supported,"reject Wine launch without isolated prefix");
+    const QString protonData=temp.filePath("proton-compatdata"); check(QDir().mkpath(protonData),"create Proton compatibility data fixture");
+    RuntimeCapabilities protonCaps; protonCaps.proton="/opt/steam/proton"; protonCaps.protonDataPath=QFileInfo(protonData).canonicalFilePath();
+    const auto protonPlan=UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(exe),protonCaps);
+    check(protonPlan.supported&&protonPlan.backend==RuntimeBackend::Proton,"Proton requires configured data path");
+    check(protonPlan.environment.value("STEAM_COMPAT_DATA_PATH")==QFileInfo(protonData).canonicalFilePath(),"Proton compatibility data path propagated");
+    const QString msi=temp.filePath("sample.msi"); check(write(msi,QByteArray::fromHex("d0cf11e0a1b11ae1")+QByteArray(32,'x')),"MSI fixture");
+    check(UniversalAppEngine::detectFormat(msi)==ApplicationFormat::WindowsInstaller,"MSI compound-file signature");
+    const auto msiPlan=UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(msi),caps);
+    check(msiPlan.supported&&msiPlan.arguments.size()==3&&msiPlan.arguments.at(0)=="msiexec"&&msiPlan.environment.value("WINEPREFIX")==QFileInfo(prefix).canonicalFilePath(),"MSI uses isolated Wine prefix");
     const auto debPlan=UniversalAppEngine::planInstall(UniversalAppEngine::inspect(deb),caps);
     check(debPlan.supported&&debPlan.backend==RuntimeBackend::Apt&&debPlan.program=="pkexec","APT install plan");
     check(debPlan.arguments.size()==4&&debPlan.arguments.at(3)==QFileInfo(deb).canonicalFilePath(),"DEB install canonical path");
