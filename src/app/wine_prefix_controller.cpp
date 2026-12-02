@@ -223,7 +223,7 @@ bool WinePrefixController::createPrefix(const QString &name)
     m_process.setProcessEnvironment(environment);
     m_process.setWorkingDirectory(QDir::homePath());
     m_process.setProgram(m_winebootExecutable);
-    m_process.setArguments({QStringLiteral("-u")});
+    m_process.setArguments({QStringLiteral("-i")});
     m_process.setProcessChannelMode(QProcess::MergedChannels);
     m_pendingPrefix = name;
     m_timedOut = false;
