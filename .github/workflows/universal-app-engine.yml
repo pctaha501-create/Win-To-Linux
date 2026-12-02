@@ -6,6 +6,8 @@ on:
     paths:
       - 'src/core/**'
       - 'src/app/universal_application_controller.*'
+      - 'src/app/wine_prefix_controller.*'
+      - 'tests/wine_prefix_controller_test.cpp'
       - 'src/app/qml/PackageManagerPage.qml'
       - 'src/app/main.cpp'
       - 'tests/universal_app_runtime_smoke.cpp'
@@ -44,6 +46,7 @@ jobs:
       - name: Configure
         run: cmake -S . -B "$RUNNER_TEMP/wtl-engine-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
       - name: Build universal app engine tests
-        run: cmake --build "$RUNNER_TEMP/wtl-engine-build" --target wtl-universal-app-engine-test wtl-universal-application-controller-test --parallel 2
+        run: cmake --build "$RUNNER_TEMP/wtl-engine-build" --target wtl-universal-app-engine-test wtl-universal-application-controller-test wtl-wine-prefix-controller-test --parallel 2
       - name: Run universal app engine tests
-        run: ctest --test-dir "$RUNNER_TEMP/wtl-engine-build" --output-on-failure -R '^wtl-universal-(app-engine|application-controller)-test$'
+        run: ctest --test-dir "$RUNNER_TEMP/wtl-engine-build" --output-on-failure -R '^wtl-universal-(app-engine|application-controller)-test$|^wtl-wine-prefix-controller-test
+
