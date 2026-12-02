@@ -77,7 +77,7 @@ mkdir -p "$MNT/boot/grub"
 chroot "$MNT" grub-mkconfig -o /boot/grub/grub.cfg
 chroot "$MNT" grub-install --target=i386-pc --recheck "$LOOP"
 chroot "$MNT" grub-install --target=x86_64-efi --efi-directory=/boot/efi --boot-directory=/boot --removable --no-nvram
-chroot "$MNT" systemctl --root=/ set-default multi-user.target
+chroot "$MNT" systemctl --root=/ set-default graphical.target
 chroot "$MNT" systemctl --root=/ enable serial-getty@ttyS0.service
 printf 'Win-To-Linux 0.3\n' > "$MNT/etc/issue"
 printf 'PASS: BIOS and UEFI bootloaders installed; kernel and initramfs present\n'

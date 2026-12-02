@@ -46,8 +46,6 @@ grub-efi-amd64-bin
 xorg
 xserver-xorg-video-all
 xserver-xorg-input-all
-mesa-utils
-mesa-vulkan-drivers
 libgl1-mesa-dri
 xfce4
 xfce4-terminal
@@ -60,7 +58,6 @@ gvfs
 gvfs-backends
 network-manager-gnome
 pipewire-audio
-wireplumber
 fonts-noto-core
 fonts-noto-color-emoji
 xdg-utils
