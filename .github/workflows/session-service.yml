@@ -6,6 +6,11 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+
+concurrency:
+  group: noemolaturos-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   service-packaging:
     runs-on: ubuntu-24.04
@@ -19,5 +24,5 @@ jobs:
         run: |
           tmpdir=$(mktemp -d)
           trap 'rm -rf "$tmpdir"' EXIT
-          sed 's#^ExecStart=.*#ExecStart=/usr/bin/true#' packaging/systemd/user/Win-To-Linux.service > "$tmpdir/Win-To-Linux.service"
-          systemd-analyze verify --man=no "$tmpdir/Win-To-Linux.service"
+          sed 's#^ExecStart=.*#ExecStart=/usr/bin/true#' packaging/systemd/user/NoEmolaturOS.service > "$tmpdir/NoEmolaturOS.service"
+          systemd-analyze verify --man=no "$tmpdir/NoEmolaturOS.service"

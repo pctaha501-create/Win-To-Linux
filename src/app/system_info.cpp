@@ -91,9 +91,9 @@ bool SystemInfo::launchNestedPreview(){
  };
  QString launcher;
  for(const QString &candidate:candidates){if(candidate.isEmpty())continue;const QFileInfo info(candidate);if(info.isFile()&&info.isExecutable()){launcher=info.canonicalFilePath();break;}}
- if(launcher.isEmpty()){setStatus(QStringLiteral("The isolated-preview launcher was not found. Reinstall Win-To-Linux or build it from the repository."));return false;}
+ if(launcher.isEmpty()){setStatus(QStringLiteral("The isolated-preview launcher was not found. Reinstall NoEmolaturOS or build it from the repository."));return false;}
  const QString appPath=QCoreApplication::applicationFilePath();
- if(appPath.isEmpty()||!QFileInfo(appPath).isExecutable()){setStatus(QStringLiteral("The Win-To-Linux executable path could not be verified."));return false;}
+ if(appPath.isEmpty()||!QFileInfo(appPath).isExecutable()){setStatus(QStringLiteral("The NoEmolaturOS executable path could not be verified."));return false;}
  QProcessEnvironment environment=QProcessEnvironment::systemEnvironment();environment.insert(QStringLiteral("WTL_BIN"),QFileInfo(appPath).canonicalFilePath());
  m_previewOutput.clear();m_previewProcess.setProcessEnvironment(environment);m_previewProcess.setWorkingDirectory(QDir::homePath());m_previewProcess.setProgram(launcher);m_previewProcess.setArguments({});m_previewProcess.start();
  if(!m_previewProcess.waitForStarted(2000)){const QString reason=m_previewProcess.errorString();setStatus(QStringLiteral("Could not start nested preview: %1").arg(reason));emit previewStateChanged();return false;}
@@ -126,7 +126,7 @@ QString SystemInfo::standaloneReadiness()const{
  return backend->probe(environment).summary;
 }
 QString SystemInfo::diagnosticReport()const{
- const QString report=QStringLiteral("Win-To-Linux diagnostic report\nDistribution: %1 (%2)\nVersion: %3\nFamily: %4\nKernel: %5\nArchitecture: %6\nHost: %7\nDesktop environment: %8\nSession type: %9\nWayland display: %10\nX11 display: %11\nRuntime directory: %12\nRuntime check: %13\nPackage manager: %14\nPackage manager available: %15\nWine available: %16\nBottles available: %17\nDetected compositors: %18")
+ const QString report=QStringLiteral("NoEmolaturOS diagnostic report\nDistribution: %1 (%2)\nVersion: %3\nFamily: %4\nKernel: %5\nArchitecture: %6\nHost: %7\nDesktop environment: %8\nSession type: %9\nWayland display: %10\nX11 display: %11\nRuntime directory: %12\nRuntime check: %13\nPackage manager: %14\nPackage manager available: %15\nWine available: %16\nBottles available: %17\nDetected compositors: %18")
   .arg(m_distribution).arg(m_id).arg(m_version).arg(m_family).arg(m_kernel).arg(m_arch).arg(m_host).arg(m_desktopEnvironment).arg(m_sessionType)
   .arg(m_waylandDisplay).arg(m_xDisplay).arg(m_runtimeDirectory).arg(m_runtimeDirectoryStatus).arg(m_manager)
   .arg(m_managerAvailable?QStringLiteral("yes"):QStringLiteral("no"))
@@ -351,13 +351,13 @@ bool SystemInfo::launchTerminal(){
  const QStringList candidates{QStringLiteral("x-terminal-emulator"),QStringLiteral("kgx"),QStringLiteral("gnome-terminal"),QStringLiteral("konsole"),QStringLiteral("xfce4-terminal"),QStringLiteral("mate-terminal"),QStringLiteral("tilix"),QStringLiteral("terminator"),QStringLiteral("kitty"),QStringLiteral("alacritty"),QStringLiteral("foot"),QStringLiteral("wezterm"),QStringLiteral("xterm")};
  QString executable;
  for(const QString &candidate:candidates){executable=QStandardPaths::findExecutable(candidate);if(!executable.isEmpty())break;}
- if(executable.isEmpty()){setStatus(QStringLiteral("No terminal emulator was found on PATH. Install a terminal for your desktop environment; Win-To-Linux will not install one automatically."));return false;}
+ if(executable.isEmpty()){setStatus(QStringLiteral("No terminal emulator was found on PATH. Install a terminal for your desktop environment; NoEmolaturOS will not install one automatically."));return false;}
  if(!QProcess::startDetached(executable,{},QDir::homePath())){setStatus(QStringLiteral("Could not start terminal emulator: %1").arg(executable));return false;}
  setStatus(QStringLiteral("Launching terminal: %1").arg(QFileInfo(executable).fileName()));return true;
 }
 
 bool SystemInfo::launchWindowsFile(const QString&selectedPath){
- if(m_winePath.isEmpty()){setStatus(QStringLiteral("Wine was not found. Win-To-Linux will not install it automatically."));return false;}
+ if(m_winePath.isEmpty()){setStatus(QStringLiteral("Wine was not found. NoEmolaturOS will not install it automatically."));return false;}
  const QFileInfo info(selectedPath);const QString suffix=info.suffix().toLower();const QString path=info.canonicalFilePath();
  if(path.isEmpty()||!info.isFile()||(suffix!=QStringLiteral("exe")&&suffix!=QStringLiteral("msi"))){setStatus(QStringLiteral("Choose an existing .exe or .msi file."));return false;}
  QStringList args;

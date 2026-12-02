@@ -14,11 +14,11 @@ elif command -v win-to-linux >/dev/null 2>&1; then
 elif [ -x "$ROOT/build/src/app/win-to-linux" ]; then
     BIN="$ROOT/build/src/app/win-to-linux"
 else
-    echo "Win-To-Linux executable not found. Build/install it first or set WTL_BIN." >&2
+    echo "NoEmolaturOS executable not found. Build/install it first or set WTL_BIN." >&2
     exit 1
 fi
 [ -x "$BIN" ] || { echo "Executable is not runnable: $BIN" >&2; exit 1; }
-printf '%s\n' '=== Win-To-Linux VM diagnostics (read-only) ===' "Executable: $BIN" '' '--- Version ---'
+printf '%s\n' '=== NoEmolaturOS VM diagnostics (read-only) ===' "Executable: $BIN" '' '--- Version ---'
 "$BIN" --version
 printf '%s\n' '' '--- Host and session ---'
 "$BIN" --session-check
