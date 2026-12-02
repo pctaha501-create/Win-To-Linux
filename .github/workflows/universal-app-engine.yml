@@ -6,6 +6,9 @@ on:
     paths:
       - 'src/core/**'
       - 'src/app/universal_application_controller.*'
+      - 'src/app/qml/PackageManagerPage.qml'
+      - 'src/app/main.cpp'
+      - 'tests/universal_app_runtime_smoke.cpp'
       - 'tests/universal_app_engine_test.cpp'
       - 'tests/universal_application_controller_test.cpp'
       - 'tests/CMakeLists.txt'
@@ -15,6 +18,9 @@ on:
     paths:
       - 'src/core/**'
       - 'src/app/universal_application_controller.*'
+      - 'src/app/qml/PackageManagerPage.qml'
+      - 'src/app/main.cpp'
+      - 'tests/universal_app_runtime_smoke.cpp'
       - 'tests/universal_app_engine_test.cpp'
       - 'tests/universal_application_controller_test.cpp'
       - 'tests/CMakeLists.txt'
