@@ -1,5 +1,6 @@
 #include "universal_application_controller.h"
 #include <QFileInfo>
+#include <QDir>
 #include <QProcessEnvironment>
 #include <QStandardPaths>
 
@@ -33,6 +34,28 @@ void UniversalApplicationController::appendOutput(const QString &value) {
     emit outputChanged();
 }
 
+bool UniversalApplicationController::setWinePrefixPath(const QString &path) {
+    if (path.trimmed().isEmpty()) {
+        m_winePrefixPath.clear();
+        return true;
+    }
+    const QFileInfo rootInfo(path);
+    if (!rootInfo.exists() || !rootInfo.isDir() || rootInfo.isSymLink()) {
+        setStatus(QStringLiteral("Selected Wine prefix is missing, not a directory, or is a symbolic link."));
+        return false;
+    }
+    const QString canonical = rootInfo.canonicalFilePath();
+    const QFileInfo registry(QDir(canonical).filePath(QStringLiteral("system.reg")));
+    if (canonical.isEmpty() || canonical == QStringLiteral("/") ||
+        !registry.isFile() || registry.isSymLink() || registry.canonicalPath() != canonical) {
+        setStatus(QStringLiteral("Selected Wine prefix does not contain a safe Wine registry."));
+        return false;
+    }
+    m_winePrefixPath = canonical;
+    setStatus(QStringLiteral("Managed isolated Wine prefix selected for Windows application operations."));
+    return true;
+}
+
 QVariantMap UniversalApplicationController::inspectFile(const QString &path) const {
     const auto app = wtl::UniversalAppEngine::inspect(path);
     QVariantMap result;
@@ -47,7 +70,8 @@ QVariantMap UniversalApplicationController::inspectFile(const QString &path) con
         result.insert(QStringLiteral("installError"), QStringLiteral("File is missing, unsafe, or its format is not recognized."));
         return result;
     }
-    const auto capabilities = wtl::RuntimeCapabilities::detect();
+    auto capabilities = wtl::RuntimeCapabilities::detect();
+    if (!m_winePrefixPath.isEmpty()) capabilities.winePrefix = m_winePrefixPath;
     const auto launch = wtl::UniversalAppEngine::planLaunch(app, capabilities);
     const auto install = wtl::UniversalAppEngine::planInstall(app, capabilities);
     result.insert(QStringLiteral("launchSupported"), launch.supported);
@@ -82,13 +106,17 @@ bool UniversalApplicationController::execute(const wtl::ApplicationPlan &plan, c
 
 bool UniversalApplicationController::launchFile(const QString &path) {
     const auto app = wtl::UniversalAppEngine::inspect(path);
-    const auto plan = wtl::UniversalAppEngine::planLaunch(app, wtl::RuntimeCapabilities::detect());
+    auto capabilities = wtl::RuntimeCapabilities::detect();
+    if (!m_winePrefixPath.isEmpty()) capabilities.winePrefix = m_winePrefixPath;
+    const auto plan = wtl::UniversalAppEngine::planLaunch(app, capabilities);
     return execute(plan, QStringLiteral("Launch"));
 }
 
 bool UniversalApplicationController::installFile(const QString &path) {
     const auto app = wtl::UniversalAppEngine::inspect(path);
-    const auto plan = wtl::UniversalAppEngine::planInstall(app, wtl::RuntimeCapabilities::detect());
+    auto capabilities = wtl::RuntimeCapabilities::detect();
+    if (!m_winePrefixPath.isEmpty()) capabilities.winePrefix = m_winePrefixPath;
+    const auto plan = wtl::UniversalAppEngine::planInstall(app, capabilities);
     return execute(plan, QStringLiteral("Install"));
 }
 

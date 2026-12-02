@@ -14,6 +14,7 @@ public:
     bool running() const;
     QString status() const;
     QString output() const;
+    Q_INVOKABLE bool setWinePrefixPath(const QString &path);
     Q_INVOKABLE QVariantMap inspectFile(const QString &path) const;
     Q_INVOKABLE bool launchFile(const QString &path);
     Q_INVOKABLE bool installFile(const QString &path);
@@ -27,6 +28,7 @@ private:
     bool m_running = false;
     QString m_status;
     QString m_output;
+    QString m_winePrefixPath;
     void setRunning(bool value);
     void setStatus(const QString &value);
     void appendOutput(const QString &value);

@@ -6,6 +6,7 @@ Item {
  id: root
  property var controller
  property var appEngine
+ property string winePrefixPath: ""
  property string selectedApplicationPath: ""
  property var applicationInfo: ({})
  property string pendingFileAction: ""
@@ -16,6 +17,8 @@ Item {
  readonly property color borderColor: lightAppearance ? "#dce2eb" : "#2b3340"
  property string pendingAction: ""
  property string pendingPackage: ""
+ Component.onCompleted: if (appEngine) appEngine.setWinePrefixPath(winePrefixPath)
+ onWinePrefixPathChanged: if (appEngine) appEngine.setWinePrefixPath(winePrefixPath)
  FileDialog {
   id: applicationFileDialog
   title: "Select an application or package file"

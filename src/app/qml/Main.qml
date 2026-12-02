@@ -542,7 +542,7 @@ ApplicationWindow {
       Label { text: "Detection only: this preview never starts a compositor or changes your login manager."; color: win.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true; font.pixelSize: 11 }
      }
     }
-    PackageManagerPage { controller: packageOperations; appEngine: universalApplications; Layout.fillWidth: true; Layout.fillHeight: true }
+    PackageManagerPage { controller: packageOperations; appEngine: universalApplications; winePrefixPath: winePrefixSelector.currentText.length > 0 ? winePrefixController.rootDirectory + "/" + winePrefixSelector.currentText : ""; Layout.fillWidth: true; Layout.fillHeight: true }
     ColumnLayout { Layout.alignment: Qt.AlignTop; spacing: 12
      Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 90; radius: 12; color: win.panel; border.color: win.borderColor
       RowLayout { anchors.fill: parent; anchors.margins: 17; ColumnLayout { Layout.fillWidth: true; Label { text: "Light appearance"; color: win.fg; font.bold: true } Label { text: "Switch and save the shell appearance."; color: win.muted; font.pixelSize: 11 } } Switch { checked: systemInfo.lightAppearance; onToggled: systemInfo.lightAppearance=checked } }
