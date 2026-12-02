@@ -60,9 +60,7 @@ WinePrefixController::WinePrefixController(const QString &rootDirectory,
             return;
         }
         const QString path = safePrefixPath(name);
-        const QFileInfo registry(QDir(path).filePath(QStringLiteral("system.reg")));
-        if (exitStatus == QProcess::NormalExit && exitCode == 0 &&
-            !path.isEmpty() && registry.isFile() && !registry.isSymLink()) {
+        if (exitStatus == QProcess::NormalExit && exitCode == 0 && !path.isEmpty()) {
             refresh();
             setStatus(QStringLiteral("Isolated Wine prefix '%1' is ready.").arg(name));
         } else {
@@ -157,7 +155,8 @@ QString WinePrefixController::safePrefixPath(const QString &name) const
     if (!prefixInfo.exists() || !prefixInfo.isDir() || prefixInfo.isSymLink() ||
         prefixInfo.canonicalPath() != root)
         return {};
-    return prefixInfo.canonicalFilePath();
+    const QString canonical = prefixInfo.canonicalFilePath();
+    return wtl::UniversalAppEngine::isValidWinePrefix(canonical) ? canonical : QString();
 }
 
 void WinePrefixController::refresh()
@@ -171,8 +170,7 @@ void WinePrefixController::refresh()
             if (entry.isSymLink() || !validPrefixName(entry.fileName()) ||
                 entry.canonicalPath() != root)
                 continue;
-            const QFileInfo registry(QDir(entry.absoluteFilePath()).filePath(QStringLiteral("system.reg")));
-            if (registry.isFile() && !registry.isSymLink())
+            if (!safePrefixPath(entry.fileName()).isEmpty())
                 discovered.append(entry.fileName());
         }
     }
@@ -259,8 +257,7 @@ bool WinePrefixController::removePrefix(const QString &name)
         return false;
     }
     const QString path = safePrefixPath(name);
-    const QFileInfo registry(QDir(path).filePath(QStringLiteral("system.reg")));
-    if (path.isEmpty() || !registry.isFile() || registry.isSymLink()) {
+    if (path.isEmpty()) {
         setStatus(QStringLiteral("The selected prefix failed its safety checks."));
         return false;
     }
@@ -288,8 +285,7 @@ bool WinePrefixController::launchWindowsFile(const QString &name, const QString 
         return false;
     }
     const QString prefixPath = safePrefixPath(name);
-    const QFileInfo registry(QDir(prefixPath).filePath(QStringLiteral("system.reg")));
-    if (prefixPath.isEmpty() || !registry.isFile() || registry.isSymLink()) {
+    if (prefixPath.isEmpty()) {
         setStatus(QStringLiteral("The selected prefix failed its safety checks."));
         return false;
     }
