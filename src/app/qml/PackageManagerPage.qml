@@ -18,7 +18,11 @@ Item {
  property string pendingAction: ""
  property string pendingPackage: ""
  Component.onCompleted: if (appEngine) appEngine.setWinePrefixPath(winePrefixPath)
- onWinePrefixPathChanged: if (appEngine) appEngine.setWinePrefixPath(winePrefixPath)
+ onWinePrefixPathChanged: {
+  if (appEngine) appEngine.setWinePrefixPath(winePrefixPath)
+  if (appEngine && selectedApplicationPath.length > 0)
+   applicationInfo = appEngine.inspectFile(selectedApplicationPath)
+ }
  FileDialog {
   id: applicationFileDialog
   title: "Select an application or package file"
