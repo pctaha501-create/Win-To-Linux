@@ -33,9 +33,14 @@ int main(int argc, char **argv) {
  controller.refresh();
  if (!expect(!controller.busy(),"initialization finishes within timeout") || !expect(controller.prefixes().contains(QStringLiteral("test-prefix")),"initialized prefix discovered") || !expect(!controller.createPrefix(QStringLiteral("test-prefix")),"duplicate prefix rejected")) return 1;
  const QString installer=temporary.filePath(QStringLiteral("installer with spaces.msi"));
- QFile installerFile(installer); if(!installerFile.open(QIODevice::WriteOnly)||installerFile.write("fake msi")!=8)return 1; installerFile.close();
+ QFile installerFile(installer); if(!installerFile.open(QIODevice::WriteOnly)||installerFile.write(QByteArray::fromHex("d0cf11e0a1b11ae1"))!=8)return 1; installerFile.close();
  const QString launchLog=temporary.filePath(QStringLiteral("wine-launch.log")); qputenv("WTL_TEST_WINE_LOG",launchLog.toUtf8());
  if(!expect(controller.launchWindowsFile(QStringLiteral("test-prefix"),installer),"MSI launch starts inside selected prefix"))return 1;
+ const QString installerLink=temporary.filePath(QStringLiteral("installer-link.msi"));
+ if(QFile::link(installer,installerLink) && !expect(!controller.launchWindowsFile(QStringLiteral("test-prefix"),installerLink),"symlinked Windows installers are rejected"))return 1;
+ const QString invalidWindows=temporary.filePath(QStringLiteral("invalid.exe"));
+ QFile invalidFile(invalidWindows); if(!invalidFile.open(QIODevice::WriteOnly)||invalidFile.write("not a PE executable")!=19)return 1; invalidFile.close();
+ if(!expect(!controller.launchWindowsFile(QStringLiteral("test-prefix"),invalidWindows),"invalid Windows executable signatures are rejected"))return 1;
  QElapsedTimer launchTimer; launchTimer.start();
  while(!QFileInfo::exists(launchLog) && launchTimer.elapsed()<5000) { QCoreApplication::processEvents(); QThread::msleep(10); }
  QFile launchLogFile(launchLog); if(!expect(launchLogFile.open(QIODevice::ReadOnly),"fake Wine wrote launch arguments"))return 1;
