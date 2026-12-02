@@ -38,9 +38,31 @@ include="$(IFS=,; printf '%s' "${packages[*]}")"
 
 printf 'Building isolated rootfs: suite=%s arch=%s snapshot=%s\n' "$SUITE" "$ARCH" "$SNAPSHOT"
 printf 'Build mirror: %s\n' "$MIRROR"
-mmdebstrap --variant=minbase --architectures="$ARCH" --components="$COMPONENTS" \
-  --aptopt='Acquire::Check-Valid-Until "false"' \
-  --include="$include" "$SUITE" "$TARGET" "$MIRROR"
+# Snapshot mirrors can transiently return 5xx responses. Retry individual
+# APT downloads and restart a failed bootstrap from a clean target directory.
+mmdebstrap_args=(
+  --variant=minbase
+  --architectures="$ARCH"
+  --components="$COMPONENTS"
+  --aptopt='Acquire::Check-Valid-Until "false"'
+  --aptopt='Acquire::Retries "5"'
+  --aptopt='Acquire::http::Timeout "30"'
+  --aptopt='Acquire::https::Timeout "30"'
+  --include="$include"
+)
+attempt=1
+while :; do
+  if mmdebstrap "${mmdebstrap_args[@]}" "$SUITE" "$TARGET" "$MIRROR"; then
+    break
+  fi
+  if (( attempt >= 3 )); then
+    fail "mmdebstrap failed after $attempt attempts; inspect the download errors above"
+  fi
+  printf 'WARNING: rootfs bootstrap failed (attempt %s/3); cleaning partial target and retrying\n' "$attempt" >&2
+  rm -rf -- "$TARGET"
+  sleep "$((attempt * 15))"
+  attempt=$((attempt + 1))
+done
 
 install -d "$TARGET/var/lib/win-to-linux" "$TARGET/var/lib/dbus" "$TARGET/dev" "$TARGET/proc" "$TARGET/sys" "$TARGET/run" "$TARGET/tmp" "$TARGET/boot"
 printf 'win-to-linux\n' > "$TARGET/etc/hostname"
