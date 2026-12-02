@@ -1,6 +1,7 @@
 #include "universal_app_engine.h"
 #include <QFile>
 #include <QFileInfo>
+#include <QDir>
 #include <QRegularExpression>
 #include <QStandardPaths>
 namespace wtl { namespace {
@@ -9,9 +10,11 @@ ApplicationPlan command(RuntimeBackend b,const QString&p,const QStringList&a,con
 QString exe(const QString&n){return QStandardPaths::findExecutable(n);}
 bool magic(const QByteArray&d,const char*m,qsizetype n){return d.size()>=n&&d.left(n)==QByteArray(m,n);}
 QString safeFile(const QString&p){QFileInfo i(p);if(!i.exists()||!i.isFile()||i.isSymLink())return {};return i.canonicalFilePath();}
+QString safeDirectory(const QString&p){QFileInfo i(p);if(!i.exists()||!i.isDir()||i.isSymLink())return {};QString c=i.canonicalFilePath();return c.isEmpty()||c==QStringLiteral("/")?QString():c;}
+QString safeWinePrefix(const QString&p){QString root=safeDirectory(p);if(root.isEmpty())return {};QFileInfo registry(QDir(root).filePath(QStringLiteral("system.reg")));if(!registry.isFile()||registry.isSymLink()||registry.canonicalPath()!=root)return {};return root;}
 QString interpreter(const QByteArray&h){QString l=QString::fromUtf8(h).section('\n',0,0).trimmed();if(!l.startsWith("#!"))return {};auto a=l.mid(2).trimmed().split(QRegularExpression(R"(\s+)"),Qt::SkipEmptyParts);if(a.isEmpty())return {};QString n=a.first();if(n.endsWith("/env")&&a.size()>1)n=a.at(1);return n;}
 }
-RuntimeCapabilities RuntimeCapabilities::detect(){RuntimeCapabilities c;c.aptGet=exe("apt-get");c.dnf=exe("dnf");c.flatpak=exe("flatpak");c.snap=exe("snap");c.wine=exe("wine");c.proton=exe("proton");c.waydroid=exe("waydroid");c.shell=exe("sh");c.python3=exe("python3");c.java=exe("java");return c;}
+RuntimeCapabilities RuntimeCapabilities::detect(){RuntimeCapabilities c;c.aptGet=exe("apt-get");c.dnf=exe("dnf");c.flatpak=exe("flatpak");c.snap=exe("snap");c.wine=exe("wine");c.winePrefix=safeWinePrefix(qEnvironmentVariable("WINEPREFIX"));c.proton=exe("proton");c.protonDataPath=safeDirectory(qEnvironmentVariable("STEAM_COMPAT_DATA_PATH"));c.waydroid=exe("waydroid");c.shell=exe("sh");c.python3=exe("python3");c.java=exe("java");return c;}
 ApplicationDescriptor UniversalAppEngine::inspect(const QString&p){ApplicationDescriptor a;a.path=safeFile(p);if(!a.path.isEmpty()){a.format=detectFormat(a.path);a.displayName=QFileInfo(a.path).completeBaseName();}return a;}
 ApplicationFormat UniversalAppEngine::detectFormat(const QString&p){
  QString path=safeFile(p);if(path.isEmpty())return ApplicationFormat::Unknown;QFile f(path);if(!f.open(QIODevice::ReadOnly))return ApplicationFormat::Unknown;QByteArray h=f.read(4096);QString s=QFileInfo(path).suffix().toLower();
@@ -31,8 +34,8 @@ ApplicationPlan UniversalAppEngine::planLaunch(const ApplicationDescriptor&a,con
  QString p=safeFile(a.path);if(p.isEmpty())return unsupported("Selected application file does not exist or is unsafe.");QFileInfo i(p);
  switch(a.format){
  case ApplicationFormat::NativeElf:case ApplicationFormat::AppImage:if(!i.isExecutable())return unsupported("Executable permission is missing.");return command(a.format==ApplicationFormat::AppImage?RuntimeBackend::AppImage:RuntimeBackend::Native,p,{});
- case ApplicationFormat::WindowsExecutable:if(!c.wine.isEmpty())return command(RuntimeBackend::Wine,c.wine,{p});if(!c.proton.isEmpty()&&!c.protonDataPath.isEmpty()){auto x=command(RuntimeBackend::Proton,c.proton,{"run",p});x.environment.insert("STEAM_COMPAT_DATA_PATH",c.protonDataPath);return x;}return unsupported("No configured Windows runtime is available.",{"Install Wine or configure Proton with a compatibility-data directory."});
- case ApplicationFormat::WindowsInstaller:if(c.wine.isEmpty())return unsupported("Wine is required for MSI installers.",{"wine"});return command(RuntimeBackend::Wine,c.wine,{"msiexec","/i",p});
+ case ApplicationFormat::WindowsExecutable:if(!c.wine.isEmpty()&&!c.winePrefix.isEmpty()){auto x=command(RuntimeBackend::Wine,c.wine,{p});x.environment.insert("WINEPREFIX",c.winePrefix);return x;}if(!c.proton.isEmpty()&&!safeDirectory(c.protonDataPath).isEmpty()){auto x=command(RuntimeBackend::Proton,c.proton,{"run",p});x.environment.insert("STEAM_COMPAT_DATA_PATH",safeDirectory(c.protonDataPath));return x;}return unsupported("A configured isolated Windows runtime is required.",{"Create/select a managed Wine prefix, or configure Proton with an existing compatibility-data directory."});
+ case ApplicationFormat::WindowsInstaller:if(c.wine.isEmpty()||c.winePrefix.isEmpty())return unsupported("Wine and a valid isolated Wine prefix are required for MSI installers.",{"wine","managed Wine prefix"});{auto x=command(RuntimeBackend::Wine,c.wine,{"msiexec","/i",p});x.environment.insert("WINEPREFIX",c.winePrefix);return x;}
  case ApplicationFormat::AndroidPackage:return unsupported("APK files must be installed before launch.",{"Waydroid"});
  case ApplicationFormat::ShellScript:return c.shell.isEmpty()?unsupported("POSIX shell is required.",{"sh"}):command(RuntimeBackend::Shell,c.shell,{p});
  case ApplicationFormat::PythonScript:return c.python3.isEmpty()?unsupported("Python 3 is required.",{"python3"}):command(RuntimeBackend::Python,c.python3,{p});
