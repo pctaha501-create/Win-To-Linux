@@ -24,7 +24,7 @@ int main(int argc, char **argv) {
  const QString wineboot=temporary.filePath(QStringLiteral("fake-wineboot"));
  const QString wine=temporary.filePath(QStringLiteral("fake-wine"));
  const QByteArray boot="#!/bin/sh\ntest -n \"$WINEPREFIX\" || exit 20\nmkdir -p \"$WINEPREFIX/drive_c/windows/system32\" \"$WINEPREFIX/dosdevices\" || exit 21\nln -s \"$WINEPREFIX/drive_c\" \"$WINEPREFIX/dosdevices/c:\" || exit 22\nexit 0\n";
- const QByteArray wineScript="#!/bin/sh\nprintf '%s\\n' \"$WINEPREFIX\" \"$@\" > \"$WTL_TEST_WINE_LOG\"\nexit 0\n";
+ const QByteArray wineScript="#!/bin/sh\nlog_tmp=\"${WTL_TEST_WINE_LOG}.tmp.$\"\nprintf '%s\\n' \"$WINEPREFIX\" \"$@\" > \"$log_tmp\" && mv \"$log_tmp\" \"$WTL_TEST_WINE_LOG\"\nexit 0\n";
  if (!expect(writeExecutable(wineboot,boot),"fake wineboot is executable") || !expect(writeExecutable(wine,wineScript),"fake wine is executable")) return 1;
  WinePrefixController controller(root,wineboot,wine);
  if (!expect(controller.validPrefixName(QStringLiteral("office-test_1.0")),"safe name accepted") || !expect(!controller.validPrefixName(QStringLiteral("../outside")),"path traversal rejected") || !expect(!controller.validPrefixName(QStringLiteral("with space")),"spaces rejected") || !expect(!controller.validPrefixName(QStringLiteral(".hidden")),"leading dot rejected") || !expect(!controller.validPrefixName(QString(41,QLatin1Char('a'))),"overlong name rejected")) return 1;
