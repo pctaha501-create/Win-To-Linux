@@ -131,8 +131,14 @@ int main(int argc,char **argv){
  ok &= expect(!system.launchDesktopFile(missing),"reject a desktop entry with unavailable TryExec");
  ok &= expect(system.status().contains(QStringLiteral("TryExec")),"report missing TryExec reason");
  const QString exePath=home+QStringLiteral("/sample.exe");const QString msiPath=home+QStringLiteral("/sample.msi");const QString invalidPath=home+QStringLiteral("/sample.txt");
- QByteArray peFixture(0x80,'\0');peFixture[0]='M';peFixture[1]='Z';peFixture[0x3c]=0x40;peFixture[0x40]='P';peFixture[0x41]='E';
- ok &= expect(writeFile(exePath,peFixture),"create structurally valid PE executable fixture");
+ QByteArray peFixture(0x400,'\0');peFixture[0]='M';peFixture[1]='Z';peFixture[0x3c]=0x40;
+ peFixture.replace(0x40,4,QByteArray("PE\0\0",4));
+ auto putPe16=[&](qsizetype at,quint16 v){peFixture[at]=char(v&255);peFixture[at+1]=char((v>>8)&255);};
+ auto putPe32=[&](qsizetype at,quint32 v){for(int n=0;n<4;++n)peFixture[at+n]=char((v>>(8*n))&255);};
+ putPe16(0x44,0x8664);putPe16(0x46,1);putPe16(0x54,0xf0);putPe16(0x56,0x0022);
+ putPe16(0x58,0x020b);putPe32(0x90,0x2000);putPe32(0x94,0x200);
+ putPe32(0x158,0x200);putPe32(0x15c,0x200);
+ ok &= expect(writeFile(exePath,peFixture),"create structurally valid PE32+ executable fixture");
  ok &= expect(writeFile(msiPath,QByteArray::fromHex("d0cf11e0a1b11ae1")),"create MSI compound-file signature fixture");
  ok &= expect(writeFile(invalidPath,QByteArray("text")),"create invalid Windows file fixture");
  ok &= expect(system.wineAvailable(),"discover fake Wine executable from PATH");
