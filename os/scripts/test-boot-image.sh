@@ -17,8 +17,8 @@ set -e
 cat "$LOG"
 NORMALIZED_LOG="$(mktemp)"
 trap 'rm -f "$NORMALIZED_LOG"' EXIT
-# Remove ANSI color/control sequences before matching boot milestones.
-sed -E 's/\x1B\[[0-9;?]*[ -/]*[@-~]//g' "$LOG" > "$NORMALIZED_LOG"
+# Strip ANSI CSI/OSC control sequences and normalize CR progress updates.
+sed -E 's/\x1B\[[0-?]*[ -/]*[@-~]//g; s/\x1B\][^\x07]*\x07//g' "$LOG" | tr '\r' '\n' > "$NORMALIZED_LOG"
 if [[ "$status" -ne 0 && "$status" -ne 124 && "$status" -ne 143 ]]; then
   echo "QEMU exited unexpectedly with status $status" >&2
   exit "$status"
@@ -28,9 +28,12 @@ if grep -Eiq 'Kernel panic|VFS: Unable to mount root fs|You are in emergency mod
   exit 1
 fi
 grep -Eiq 'Linux version [0-9]' "$NORMALIZED_LOG" || { echo "BIOS: kernel did not start" >&2; exit 1; }
-grep -Eiq 'systemd\[1\].*(systemd|running in system mode)|systemd\[1\]:' "$NORMALIZED_LOG" || { echo "BIOS: systemd PID 1 did not start" >&2; exit 1; }
-grep -Eiq 'Reached target (Multi-User System|Graphical Interface|Basic System)' "$NORMALIZED_LOG" || {
-  echo "BIOS: systemd did not reach a normal boot target" >&2; exit 1;
+grep -Eiq 'systemd\[1\]:' "$NORMALIZED_LOG" || { echo "BIOS: systemd PID 1 did not start" >&2; exit 1; }
+# Match systemd's target unit name (graphical.target / multi-user.target),
+# not its human-readable description after the dash.
+grep -Eiq 'Reached target[[:space:]].*(graphical|multi-user)\.target([[:space:]]|$)' "$NORMALIZED_LOG" || {
+  echo "BIOS: systemd did not reach graphical.target or multi-user.target" >&2
+  exit 1
 }
 grep -Eiq 'Started Serial Getty on ttyS0|login:' "$NORMALIZED_LOG" || {
   echo "BIOS: serial login service did not start" >&2; exit 1;
