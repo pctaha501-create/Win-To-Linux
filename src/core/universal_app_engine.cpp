@@ -10,7 +10,7 @@ ApplicationPlan unsupported(const QString&r,const QStringList&d={}){ApplicationP
 ApplicationPlan command(RuntimeBackend b,const QString&p,const QStringList&a,const QStringList&d={}){if(p.isEmpty())return unsupported("Required runtime executable was not found.",d);ApplicationPlan x;x.backend=b;x.program=p;x.arguments=a;x.dependencies=d;x.supported=true;return x;}
 QString exe(const QString&n){return QStandardPaths::findExecutable(n);}
 bool magic(const QByteArray&d,const char*m,qsizetype n){return d.size()>=n&&d.left(n)==QByteArray(m,n);}
-struct ElfMetadata { quint16 machine=0; quint16 type=0; quint8 elfClass=0; };
+struct ElfMetadata { quint16 machine=0; quint16 type=0; quint8 elfClass=0; QString interpreterPath; };
 quint16 elf16(const QByteArray &b, qsizetype i, bool little) {
     const quint8 a=quint8(b.at(i)), c=quint8(b.at(i+1));
     return little ? quint16(a | (quint16(c)<<8)) : quint16((quint16(a)<<8)|c);
@@ -46,6 +46,7 @@ bool readElfMetadata(const QString &path, ElfMetadata *metadata=nullptr) {
     const quint16 phentsize=elf16(h,elfClass==1?42:54,little), phnum=elf16(h,elfClass==1?44:56,little);
     if(phnum==0||phnum==0xffffu||phnum>4096||phentsize<phMin||
        phoff>quint64(f.size())||quint64(phentsize)*phnum>quint64(f.size())-phoff) return false;
+    QString interpreterPath;
     for(quint16 n=0;n<phnum;++n) {
         const quint64 at=phoff+quint64(n)*phentsize;
         if(!f.seek(qint64(at))) return false;
@@ -58,14 +59,22 @@ bool readElfMetadata(const QString &path, ElfMetadata *metadata=nullptr) {
         if(offset>quint64(f.size())||fileSize>quint64(f.size())-offset) return false;
         if(segmentType==1&&memorySize<fileSize) return false;
         if(segmentType==3) {
-            if(fileSize<2||fileSize>4096||!f.seek(qint64(offset))) return false;
+            if(!interpreterPath.isEmpty()||fileSize<2||fileSize>4096||!f.seek(qint64(offset))) return false;
             const QByteArray interpreter=f.read(qsizetype(fileSize));
             if(interpreter.size()!=qsizetype(fileSize)||interpreter.back()!=char(0)||
                interpreter.indexOf(char(0))!=interpreter.size()-1||interpreter.at(0)!='/') return false;
+            interpreterPath=QString::fromLocal8Bit(interpreter.constData(),interpreter.size()-1);
         }
     }
-    if(metadata) { metadata->machine=machine; metadata->type=type; metadata->elfClass=elfClass; }
+    if(metadata) { metadata->machine=machine; metadata->type=type; metadata->elfClass=elfClass; metadata->interpreterPath=interpreterPath; }
     return true;
+}
+bool elfClassMatchesMachine(quint16 machine, quint8 elfClass) {
+    switch(machine) {
+    case 3: case 40: return elfClass==1;
+    case 21: case 22: case 62: case 183: case 243: return elfClass==2;
+    default: return false;
+    }
 }
 bool elfMachineMatchesHost(quint16 machine) {
 #if defined(__x86_64__)
@@ -281,7 +290,7 @@ ApplicationFormat UniversalAppEngine::detectFormat(const QString&p){
 ApplicationPlan UniversalAppEngine::planLaunch(const ApplicationDescriptor&a,const RuntimeCapabilities&c){
  QString p=safeFile(a.path);if(p.isEmpty())return unsupported("Selected application file does not exist or is unsafe.");QFileInfo i(p);
  switch(a.format){
- case ApplicationFormat::NativeElf:case ApplicationFormat::AppImage:{ElfMetadata elf;if(!readElfMetadata(p,&elf))return unsupported("ELF executable header or program table is malformed.");if(!elfMachineMatchesHost(elf.machine))return unsupported("ELF CPU architecture is incompatible with this host.",{"matching CPU architecture or a separately configured compatibility runtime"});if(!i.isExecutable())return unsupported("Executable permission is missing.");return command(a.format==ApplicationFormat::AppImage?RuntimeBackend::AppImage:RuntimeBackend::Native,p,{});}
+ case ApplicationFormat::NativeElf:case ApplicationFormat::AppImage:{ElfMetadata elf;if(!readElfMetadata(p,&elf))return unsupported("ELF executable header or program table is malformed.");if(!elfMachineMatchesHost(elf.machine)||!elfClassMatchesMachine(elf.machine,elf.elfClass))return unsupported("ELF CPU architecture or class is incompatible with this host.",{"matching CPU architecture or a separately configured compatibility runtime"});if(!elf.interpreterPath.isEmpty()){QFileInfo loader(elf.interpreterPath);if(!loader.exists()||!loader.isFile()||loader.canonicalFilePath().isEmpty())return unsupported("Required ELF dynamic loader is missing.",{elf.interpreterPath});}if(!i.isExecutable())return unsupported("Executable permission is missing.");return command(a.format==ApplicationFormat::AppImage?RuntimeBackend::AppImage:RuntimeBackend::Native,p,{});}
  case ApplicationFormat::WindowsExecutable:{const QString prefix=safeWinePrefix(c.winePrefix);const QString compatData=safeDirectory(c.protonDataPath);if(!c.wine.isEmpty()&&!prefix.isEmpty()){auto x=command(RuntimeBackend::Wine,c.wine,{p});x.environment.insert("WINEPREFIX",prefix);return x;}if(!c.proton.isEmpty()&&!compatData.isEmpty()){auto x=command(RuntimeBackend::Proton,c.proton,{"run",p});x.environment.insert("STEAM_COMPAT_DATA_PATH",compatData);return x;}return unsupported("A configured isolated Windows runtime is required.",{"Create/select a managed Wine prefix, or configure Proton with an existing compatibility-data directory."});}
  case ApplicationFormat::WindowsInstaller:{const QString prefix=safeWinePrefix(c.winePrefix);if(c.wine.isEmpty()||prefix.isEmpty())return unsupported("Wine and a valid isolated Wine prefix are required for MSI installers.",{"wine","managed Wine prefix"});auto x=command(RuntimeBackend::Wine,c.wine,{"msiexec","/i",p});x.environment.insert("WINEPREFIX",prefix);return x;}
  case ApplicationFormat::AndroidPackage:return unsupported("APK files must be installed before launch.",{"Waydroid"});

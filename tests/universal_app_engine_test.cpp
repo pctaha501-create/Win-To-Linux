@@ -22,7 +22,7 @@ int main(int argc, char **argv) {
         if (executable) QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner | QFile::ReadGroup | QFile::ExeGroup | QFile::ReadOther | QFile::ExeOther);
         return true;
     };
-    const QString deb=temp.filePath("sample.deb"), badDeb=temp.filePath("bad.deb"), rpm=temp.filePath("sample.rpm"), badRpm=temp.filePath("bad.rpm"), exe=temp.filePath("sample.exe"), badExe=temp.filePath("bad.exe"), apk=temp.filePath("sample.apk"), badApk=temp.filePath("bad.apk"), badZipApk=temp.filePath("bad-zip.apk"), py=temp.filePath("sample.py"), sh=temp.filePath("sample.sh"), elf=temp.filePath("sample-elf"), badElf=temp.filePath("bad-elf"), wrongArch=temp.filePath("wrong-arch"), app1=temp.filePath("type1.AppImage"), app2=temp.filePath("type2.AppImage"), fakeApp=temp.filePath("fake.AppImage"), snap=temp.filePath("sample.snap"), fakeSnap=temp.filePath("fake.img"), msiDoc=temp.filePath("sample.doc"), flatpak=temp.filePath("sample.flatpak"), fakeFlatpak=temp.filePath("fake.flatpak"), jar=temp.filePath("sample.jar");
+    const QString deb=temp.filePath("sample.deb"), badDeb=temp.filePath("bad.deb"), rpm=temp.filePath("sample.rpm"), badRpm=temp.filePath("bad.rpm"), exe=temp.filePath("sample.exe"), badExe=temp.filePath("bad.exe"), apk=temp.filePath("sample.apk"), badApk=temp.filePath("bad.apk"), badZipApk=temp.filePath("bad-zip.apk"), py=temp.filePath("sample.py"), sh=temp.filePath("sample.sh"), elf=temp.filePath("sample-elf"), badElf=temp.filePath("bad-elf"), wrongArch=temp.filePath("wrong-arch"), wrongClass=temp.filePath("wrong-class"), missingLoader=temp.filePath("missing-loader"), app1=temp.filePath("type1.AppImage"), app2=temp.filePath("type2.AppImage"), fakeApp=temp.filePath("fake.AppImage"), snap=temp.filePath("sample.snap"), fakeSnap=temp.filePath("fake.img"), msiDoc=temp.filePath("sample.doc"), flatpak=temp.filePath("sample.flatpak"), fakeFlatpak=temp.filePath("fake.flatpak"), jar=temp.filePath("sample.jar");
 #if defined(__x86_64__)
     const quint16 hostElfMachine=62;
 #elif defined(__i386__)
@@ -65,6 +65,18 @@ int main(int argc, char **argv) {
     check(write(elf,elfFixture(hostElfMachine),true),"structurally valid host ELF fixture");
     check(write(badElf,QByteArray::fromHex("7f454c46")+QByteArray(20,char(0)),true),"truncated ELF lookalike fixture");
     check(write(wrongArch,elfFixture(hostElfMachine==62?183:62),true),"valid ELF for incompatible CPU architecture fixture");
+    QByteArray wrongClassBytes(120,0); wrongClassBytes.replace(0,4,QByteArray::fromHex("7f454c46"));
+    wrongClassBytes[4]=char(1); wrongClassBytes[5]=char(1); wrongClassBytes[6]=char(1);
+    wrongClassBytes[16]=char(2); wrongClassBytes[18]=char(hostElfMachine&255); wrongClassBytes[19]=char(hostElfMachine>>8); wrongClassBytes[20]=char(1);
+    wrongClassBytes[40]=char(52); wrongClassBytes[42]=char(32); wrongClassBytes[44]=char(1);
+    wrongClassBytes[52]=char(1); wrongClassBytes[76]=char(5); wrongClassBytes[68]=char(120); wrongClassBytes[72]=char(120);
+    check(write(wrongClass,wrongClassBytes,true),"structurally valid ELF32 with incompatible CPU machine fixture");
+    QByteArray missingLoaderBytes=elfFixture(hostElfMachine);
+    const QByteArray missingLoaderPath("/noemolaturos-test-missing-ld.so");
+    missingLoaderBytes[64]=char(3); missingLoaderBytes[72]=char(120);
+    missingLoaderBytes[96]=char(missingLoaderPath.size()+1); missingLoaderBytes[104]=char(missingLoaderPath.size()+1);
+    missingLoaderBytes.append(missingLoaderPath); missingLoaderBytes.append(char(0));
+    check(write(missingLoader,missingLoaderBytes,true),"ELF with missing PT_INTERP loader fixture");
     QByteArray appImage1=elfFixture(hostElfMachine);appImage1.replace(8,3,QByteArray("AI\x01",3));
     QByteArray appImage2=elfFixture(hostElfMachine);appImage2.replace(8,3,QByteArray("AI\x02",3));
     check(write(app1,appImage1,true),"AppImage type 1 ELF fixture");
@@ -88,6 +100,8 @@ int main(int argc, char **argv) {
     check(UniversalAppEngine::detectFormat(elf)==ApplicationFormat::NativeElf,"validate ELF header and program table");
     check(UniversalAppEngine::detectFormat(badElf)==ApplicationFormat::Unknown,"reject truncated ELF header");
     check(UniversalAppEngine::detectFormat(wrongArch)==ApplicationFormat::NativeElf,"recognize structurally valid foreign-architecture ELF");
+    check(UniversalAppEngine::detectFormat(wrongClass)==ApplicationFormat::NativeElf,"recognize structurally valid ELF with mismatched class");
+    check(UniversalAppEngine::detectFormat(missingLoader)==ApplicationFormat::NativeElf,"recognize ELF with PT_INTERP loader metadata");
     check(UniversalAppEngine::detectFormat(app1)==ApplicationFormat::AppImage,"AppImage type 1 signature");
     check(UniversalAppEngine::detectFormat(app2)==ApplicationFormat::AppImage,"AppImage type 2 signature");
     check(UniversalAppEngine::detectFormat(fakeApp)==ApplicationFormat::NativeElf,"do not trust AppImage filename extension");
@@ -152,6 +166,10 @@ int main(int argc, char **argv) {
     check(executePlan(pythonPlan),"execute Python script in disposable process");
     const auto wrongArchPlan=UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(wrongArch),caps);
     check(!wrongArchPlan.supported&&wrongArchPlan.error.contains("architecture"),"refuse incompatible ELF CPU architecture");
+    const auto wrongClassPlan=UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(wrongClass),caps);
+    check(!wrongClassPlan.supported&&wrongClassPlan.error.contains("class"),"refuse ELF class that does not match its CPU architecture");
+    const auto missingLoaderPlan=UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(missingLoader),caps);
+    check(!missingLoaderPlan.supported&&missingLoaderPlan.error.contains("loader")&&missingLoaderPlan.dependencies.contains(missingLoaderPath),"report missing ELF PT_INTERP dynamic loader before launch");
     const auto nativePlan=UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(QStringLiteral("/bin/true")),caps);
     check(nativePlan.supported&&nativePlan.backend==RuntimeBackend::Native,"native ELF launch plan");
     check(executePlan(nativePlan),"execute native ELF in disposable process");
