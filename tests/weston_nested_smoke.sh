@@ -155,6 +155,23 @@ if [ -n "${WTL_WINE_BIN:-}" ]; then
     if [ "$wineboot_status" -ne 0 ]; then cat "$TMP/wineboot.log" "$TMP/nested.log" >&2; echo "Wine prefix initialization failed (exit $wineboot_status)." >&2; exit 1; fi
     if [ -n "${WTL_APP_ENGINE_RUNTIME_BIN:-}" ]; then
         [ -x "$WTL_APP_ENGINE_RUNTIME_BIN" ] || { echo "WTL_APP_ENGINE_RUNTIME_BIN is not executable." >&2; exit 1; }
+        [ -x /usr/bin/xmessage ] || { echo "xmessage (x11-utils) is required for the native Linux GUI smoke." >&2; exit 1; }
+        set +e
+        if [ -n "$xauthority" ] && [ -f "$xauthority" ]; then
+            timeout 15s env DISPLAY="$xdisplay" XAUTHORITY="$xauthority" \
+                "$WTL_APP_ENGINE_RUNTIME_BIN" /usr/bin/xmessage --native "NoEmolaturOS native Linux GUI smoke" >"$TMP/native-linux-runtime.log" 2>&1
+        else
+            env -u XAUTHORITY DISPLAY="$xdisplay" timeout 15s \
+                "$WTL_APP_ENGINE_RUNTIME_BIN" /usr/bin/xmessage --native "NoEmolaturOS native Linux GUI smoke" >"$TMP/native-linux-runtime.log" 2>&1
+        fi
+        native_linux_status=$?
+        set -e
+        if [ "$native_linux_status" -ne 0 ]; then
+            cat "$TMP/native-linux-runtime.log" "$TMP/nested.log" >&2
+            echo "Universal App Engine native Linux GUI smoke failed (exit $native_linux_status)." >&2
+            exit 1
+        fi
+        cat "$TMP/native-linux-runtime.log"
         notepad_source="$wine_prefix/drive_c/windows/system32/notepad.exe"
         if [ ! -f "$notepad_source" ]; then
             notepad_source="$wine_prefix/drive_c/windows/notepad.exe"
