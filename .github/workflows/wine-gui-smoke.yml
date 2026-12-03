@@ -24,11 +24,12 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - name: Install isolated Weston and Wine test dependencies
+      - name: Install isolated Weston and 64-bit Wine test dependencies
         run: |
-          sudo dpkg --add-architecture i386
           sudo apt-get update -o Acquire::Retries=3
-          sudo apt-get install --no-install-recommends -y weston wayland-utils xwayland x11-utils xauth wine wine64 wine32:i386 qt6-base-dev pkg-config build-essential
+          # The smoke fixture is explicitly WINEARCH=win64. Avoid enabling i386
+          # and downloading a second ~100 MB Wine runtime that this test never uses.
+          sudo apt-get install --no-install-recommends -y weston wayland-utils xwayland x11-utils xauth wine wine64 qt6-base-dev pkg-config build-essential
       - name: Build Universal App Engine runtime smoke executable
         run: |
           g++ -std=c++20 -fPIC -Isrc/core tests/universal_app_runtime_smoke.cpp src/core/universal_app_engine.cpp $(pkg-config --cflags --libs Qt6Core) -o "$RUNNER_TEMP/universal-app-runtime-smoke"
