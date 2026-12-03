@@ -1,19 +1,70 @@
-# MMD Universal App Engine — Stage 4
-The engine inspects an application file, identifies its format, selects a runtime only when required tools are present, and returns a structured launch/install/removal plan. Plans keep program and arguments separate; no shell command string is evaluated.
-## Initial format coverage
-- Linux ELF and AppImage
-- DEB and RPM packages
-- Flatpak bundles and Snap packages
-- Windows PE EXE and MSI installers
-- Android APK
-- Shell scripts, Python scripts and Java archives
-## Safety contract
+# Universal App Engine and target operating-system selection
+
+## Purpose
+
+The Universal App Engine identifies an application package, asks for the intended target when it is ambiguous, chooses a compatible execution environment and presents a reviewable install plan. Detection is not execution. A successful process start is not proof of application compatibility.
+
+## Target selection experience
+
+When a user opens an installer or chooses an application download, show a simple target selector:
+
+- **Linux** — native Linux packages and supported Linux application formats.
+- **Windows** — Windows EXE/MSI applications inside an isolated Wine/Proton-compatible environment.
+- **Android** — APK applications only when a supported Android runtime such as Waydroid is installed and the hardware/session supports it.
+- **macOS** — identify and explain the package, but mark execution unsupported unless a separately qualified and legally distributable compatibility solution exists.
+
+If the file format makes the target unambiguous (for example, an EXE or APK), preselect the likely target but still show it before installation. If the user is choosing a download from a vendor website or catalog, the selector must be able to request the vendor's Windows/Linux/Android download rather than relying solely on the host browser's user-agent. Never silently substitute a different OS build.
+
+Before proceeding, show:
+- application and publisher identity, source URL/repository and version;
+- detected package format, target OS and CPU architecture;
+- selected runtime and its version;
+- signature/hash verification result and trust state;
+- required dependencies, disk use and requested permissions;
+- whether the app will run sandboxed and what host resources it can access.
+
+Require explicit confirmation for installation and separate confirmation for elevated privileges or sensitive permissions. Unknown or invalid formats must fail closed with an explanation.
+
+## Windows target and OS identity
+
+Selecting **Windows** means creating or selecting an isolated Windows compatibility environment (Wine/Proton prefix), not converting or spoofing the NoEmolaturOS host.
+
+- Keep each app or deliberately grouped set of apps in a separate prefix by default.
+- Configure the Windows API compatibility version inside that prefix and report the exact Wine/Proton version and prefix architecture.
+- Keep Windows C: drive mappings inside the prefix. Do not expose the host root or the user's complete home directory by default.
+- Use a Windows runtime only when the required executable and dependencies are installed and the selected compatibility profile is explicitly supported.
+- Do not claim that Wine is Windows or that every Windows program will work. Drivers, kernel anti-cheat, DRM and some launchers may remain incompatible.
+
+### Steam example
+
+For a user who explicitly chooses the **Windows** target, the intended route is the Windows Steam client running inside a dedicated Windows compatibility prefix. Steam then queries the Windows APIs provided by that compatibility environment. This is different from changing the host's Linux identity or merely changing a browser user-agent.
+
+Steam may detect Wine/Proton, reject unsupported configurations, or restrict particular games and anti-cheat systems. This route therefore needs separate, app-specific qualification. The native Linux Steam client with Proton remains a separate supported route for running Windows games where Steam supports it; it does not mean the Steam client itself is the Windows build.
+
+## Other targets
+
+- **Linux:** use the active native package backend. DEB/APT belongs to the Debian/Ubuntu target; RPM/DNF must use a separately managed compatible root/prefix and must never be unpacked into the DEB system root.
+- **Android:** require a configured Android runtime and check kernel, graphics, session and hardware prerequisites. APK inspection alone does not establish that it can run.
+- **macOS:** do not promise native macOS app execution on Linux. Show a clear unsupported status unless a future runtime is separately validated and legally distributable.
+
+## Safety and implementation invariants
+
 - Inspection never executes the selected file.
-- A plan is data only; the UI must request user confirmation before starting it.
-- Commands use an executable plus an argument list; no shell interpolation.
-- Input paths must resolve to existing regular files; symlink paths are rejected.
-- Privileged package actions use PolicyKit; Windows applications are not elevated.
-- Proton is selected only when a compatibility-data path is explicitly configured.
-- Waydroid support is conditional on an installed runtime; the engine does not install or configure Android images.
-## Current boundary
-The core provides signature/extension inspection, runtime capability discovery, and launch/install/remove planning. The test suite verifies core signatures, backend selection, safe identifiers and argument separation. UI integration, dependency installation workflows, managed lifecycle state, Proton prefix provisioning, and a configured Waydroid image still require integration and disposable-runtime qualification. No third-party compatibility is implied by identifying a format or starting a process.
+- No shell interpolation; invoke executables with a structured argument list.
+- Canonicalize paths and reject symlink escapes, traversal and unsafe archive entries.
+- Verify publisher signatures and hashes before installation; reject tampered packages.
+- Privileged package operations use a narrow PolicyKit-authorized helper. Windows installers never receive host root privileges.
+- App sandbox permissions are least-privilege and revocable.
+- Keep the host OS identity truthful. Compatibility identity is scoped to the selected sandbox/prefix.
+- Record install and launch results, but do not claim compatibility without a repeatable application-specific test.
+
+## Acceptance tests
+
+1. The selector offers the correct target for EXE/MSI, DEB/RPM, AppImage/Flatpak/Snap and APK fixtures.
+2. Ambiguous files require an explicit target; unsupported macOS packages show a clear unsupported result.
+3. Selecting Windows creates or selects a prefix and never changes host OS identity.
+4. Prefix drive mappings cannot escape their managed root through symlinks or path traversal.
+5. A Windows test program reads the configured Windows version from inside its prefix while a native host probe still reports Linux.
+6. Steam Windows-client behavior is tested separately from Steam Linux-client + Proton game behavior; no universal compatibility claim is made from a single launch.
+7. Invalid signatures, tampered hashes, malformed archives and unknown installers are rejected.
+8. Installation and launch require confirmation; privileged requests are separately authorized.
