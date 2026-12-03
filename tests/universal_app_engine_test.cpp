@@ -68,7 +68,7 @@ int main(int argc, char **argv) {
     QByteArray wrongClassBytes(120,0); wrongClassBytes.replace(0,4,QByteArray::fromHex("7f454c46"));
     wrongClassBytes[4]=char(1); wrongClassBytes[5]=char(1); wrongClassBytes[6]=char(1);
     wrongClassBytes[16]=char(2); wrongClassBytes[18]=char(hostElfMachine&255); wrongClassBytes[19]=char(hostElfMachine>>8); wrongClassBytes[20]=char(1);
-    wrongClassBytes[40]=char(52); wrongClassBytes[42]=char(32); wrongClassBytes[44]=char(1);
+    wrongClassBytes[28]=char(52); wrongClassBytes[40]=char(52); wrongClassBytes[42]=char(32); wrongClassBytes[44]=char(1);
     wrongClassBytes[52]=char(1); wrongClassBytes[76]=char(5); wrongClassBytes[68]=char(120); wrongClassBytes[72]=char(120);
     check(write(wrongClass,wrongClassBytes,true),"structurally valid ELF32 with incompatible CPU machine fixture");
     QByteArray missingLoaderBytes=elfFixture(hostElfMachine);
