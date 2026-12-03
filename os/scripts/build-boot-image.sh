@@ -109,9 +109,13 @@ for module_dir in "${kernels[@]}"; do
   [[ -s "$MNT/boot/initrd.img-$version" ]] || fail "matching initramfs missing for $version"
   [[ -d "$MNT/lib/modules/$version" ]] || fail "matching modules missing for $version"
 done
-sfdisk --dump "$RAW" | grep -Eiq 'type=21686148-6449-6e6f-744e-656564454649' || fail "GPT BIOS boot partition type is missing"
+# Query GPT type GUIDs directly; do not parse version-dependent dump formatting.
+BIOS_TYPE="$(sfdisk --part-type "$LOOP" 1 | tr '[:upper:]' '[:lower:]')"
+EFI_TYPE="$(sfdisk --part-type "$LOOP" 2 | tr '[:upper:]' '[:lower:]')"
+[[ "$BIOS_TYPE" == "21686148-6449-6e6f-744e-656564454649" ]] || fail "GPT BIOS boot partition type is incorrect: $BIOS_TYPE"
+[[ "$EFI_TYPE" == "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" ]] || fail "GPT EFI System partition type is incorrect: $EFI_TYPE"
 # util-linux may print the GPT EFI type as its alias or canonical GUID.
-sfdisk --dump "$RAW" | grep -Eiq 'type=(U|c12a7328-f81f-11d2-ba4b-00a0c93ec93b)([[:space:]]|$)' || fail "GPT EFI System partition type is missing"
+
 echo "PASS: GPT, UUID fstab, ext4 root, FAT EFI, BIOS GRUB, UEFI fallback loader, kernel and initramfs verified"
 
 for p in run sys proc dev/pts dev; do mountpoint -q "$MNT/$p" && umount -lf "$MNT/$p"; done
