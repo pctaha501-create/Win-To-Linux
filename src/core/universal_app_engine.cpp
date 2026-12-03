@@ -171,10 +171,36 @@ bool validRpmArchive(const QString &path) {
     return readRpmHeader(f, mainOffset, mainEnd, true) && mainEnd <= f.size();
 }
 bool hasPeHeader(const QString &path) {
-    QFile f(path); if (!f.open(QIODevice::ReadOnly) || f.size() < 0x40) return false;
-    if (!f.seek(0x3c)) return false; const QByteArray off=f.read(4); if (off.size()!=4) return false;
-    const quint32 at=le32(off,0); if (at > quint64(f.size())-4) return false;
-    return f.seek(at) && f.read(4)==QByteArray("PE\0\0",4);
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly) || f.size() < 0x40 || !f.seek(0x3c)) return false;
+    const QByteArray offsetBytes=f.read(4);
+    if (offsetBytes.size()!=4) return false;
+    const quint64 peOffset=le32(offsetBytes,0);
+    if (peOffset>quint64(f.size()) || quint64(f.size())-peOffset<24 || !f.seek(qint64(peOffset))) return false;
+    if (f.read(4)!=QByteArray("PE\0\0",4)) return false;
+    const QByteArray coff=f.read(20);
+    if (coff.size()!=20) return false;
+    const quint16 machine=le16(coff,0), sectionCount=le16(coff,2);
+    const quint16 optionalSize=le16(coff,16), characteristics=le16(coff,18);
+    if (machine==0 || sectionCount==0 || sectionCount>96 || (characteristics&0x0002u)==0 ||
+        optionalSize<96 || optionalSize>4096 || quint64(f.pos())+optionalSize>quint64(f.size())) return false;
+    const QByteArray optional=f.read(optionalSize);
+    if (optional.size()!=optionalSize) return false;
+    const quint16 magicValue=le16(optional,0);
+    if (magicValue!=0x10bu && magicValue!=0x20bu) return false;
+    if ((machine==0x014cu || machine==0x01c0u || machine==0x01c4u) && magicValue!=0x10bu) return false;
+    if ((machine==0x8664u || machine==0xaa64u || machine==0x5064u || machine==0x0200u) && magicValue!=0x20bu) return false;
+    const quint32 imageSize=le32(optional,56), headersSize=le32(optional,60);
+    const quint64 sectionTableEnd=quint64(f.pos())+quint64(sectionCount)*40u;
+    if (imageSize==0 || headersSize==0 || sectionTableEnd>quint64(f.size()) || headersSize<sectionTableEnd || headersSize>quint64(f.size())) return false;
+    for (quint16 n=0;n<sectionCount;++n) {
+        const QByteArray section=f.read(40);
+        if (section.size()!=40) return false;
+        const quint32 rawSize=le32(section,16), rawOffset=le32(section,20);
+        if (rawSize==0) { if (rawOffset!=0) return false; continue; }
+        if (rawOffset<headersSize || quint64(rawOffset)>quint64(f.size()) || rawSize>quint64(f.size())-rawOffset) return false;
+    }
+    return true;
 }
 bool validDebArchive(const QString &path) {
     QFile f(path); if (!f.open(QIODevice::ReadOnly) || f.read(8)!=QByteArray("!<arch>\n",8)) return false;
