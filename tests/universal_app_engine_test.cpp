@@ -27,7 +27,7 @@ int main(int argc, char **argv) {
     QByteArray debBytes="!<arch>\n"+arMember("debian-binary","2.0\n")+arMember("control.tar.xz","x")+arMember("data.tar.xz","y");
     check(write(deb,debBytes),"valid DEB ar fixture"); check(write(badDeb,QByteArray("!<arch>\n")+"not a deb archive"),"invalid DEB lookalike fixture");
     auto be32bytes=[](quint32 v){return QByteArray(1,char((v>>24)&255))+QByteArray(1,char((v>>16)&255))+QByteArray(1,char((v>>8)&255))+QByteArray(1,char(v&255));};
-    auto rpmHeader=[&](bool mainHeader, bool corruptOffset=false){QByteArray indexes,store;if(mainHeader){store=QByteArray("sample\0",7);indexes=be32bytes(1000)+be32bytes(6)+be32bytes(corruptOffset?0xffffffffu:0u)+be32bytes(1);}return QByteArray::fromHex("8eade8")+QByteArray(1,char(1))+QByteArray(3,char(0))+be32bytes(mainHeader?1u:0u)+be32bytes(quint32(store.size()))+indexes+store;};
+    auto rpmHeader=[&](bool mainHeader, bool corruptOffset=false){QByteArray indexes,store;if(mainHeader){store=QByteArray("sample\0",7);indexes=be32bytes(1000)+be32bytes(6)+be32bytes(corruptOffset?0xffffffffu:0u)+be32bytes(1);}return QByteArray::fromHex("8eade8")+QByteArray(1,char(1))+QByteArray(4,char(0))+be32bytes(mainHeader?1u:0u)+be32bytes(quint32(store.size()))+indexes+store;};
     QByteArray rpmLead(96,char(0));rpmLead.replace(0,4,QByteArray::fromHex("edabeedb"));rpmLead[4]=char(3);rpmLead.replace(10,6,"sample");
     QByteArray rpmBytes=rpmLead+rpmHeader(false);while(rpmBytes.size()%8)rpmBytes.append(char(0));rpmBytes+=rpmHeader(true);
     QByteArray badRpmBytes=rpmLead+rpmHeader(false);while(badRpmBytes.size()%8)badRpmBytes.append(char(0));badRpmBytes+=rpmHeader(true,true);

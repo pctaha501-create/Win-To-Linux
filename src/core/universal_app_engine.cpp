@@ -20,7 +20,7 @@ quint32 be32(const QByteArray &b, qsizetype i) { return (quint32(quint8(b.at(i))
 bool readRpmHeader(QFile &f, qint64 offset, qint64 &end, bool requireName) {
     if (offset < 0 || offset > f.size() - 16 || !f.seek(offset)) return false;
     const QByteArray fixed = f.read(16);
-    if (fixed.size() != 16 || fixed.left(4) != QByteArray::fromHex("8eade8") || quint8(fixed.at(4)) != 1) return false;
+    if (fixed.size() != 16 || fixed.left(4) != QByteArray::fromHex("8eade801") || quint8(fixed.at(3)) != 1) return false;
     const quint32 indexCount = be32(fixed, 8), storeSize = be32(fixed, 12);
     if (indexCount > 65536 || storeSize > 64u * 1024u * 1024u) return false;
     const quint64 indexBytes = quint64(indexCount) * 16u;
