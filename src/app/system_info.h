@@ -26,6 +26,7 @@ class SystemInfo final : public QObject {
  Q_PROPERTY(QString status READ status NOTIFY statusChanged)
  Q_PROPERTY(bool previewRunning READ previewRunning NOTIFY previewStateChanged)
  Q_PROPERTY(bool lightAppearance READ lightAppearance WRITE setLightAppearance NOTIFY appearanceChanged)
+ Q_PROPERTY(QString accentColor READ accentColor WRITE setAccentColor NOTIFY appearanceChanged)
  Q_PROPERTY(bool wineAvailable READ wineAvailable CONSTANT)
  Q_PROPERTY(QString winePath READ winePath CONSTANT)
  Q_PROPERTY(bool bottlesAvailable READ bottlesAvailable CONSTANT)
@@ -38,6 +39,7 @@ public:
  QString sessionType() const; QString desktopEnvironment() const; QString waylandDisplay() const; QString xDisplay() const;
  QString runtimeDirectory() const; QString runtimeDirectoryStatus() const; QVariantList availableCompositors() const; bool qtWaylandPluginAvailable() const;
  bool lightAppearance() const; void setLightAppearance(bool enabled);
+ QString accentColor() const; void setAccentColor(const QString &color);
  bool wineAvailable() const; QString winePath() const; bool bottlesAvailable() const; QString bottlesPath() const;
  Q_INVOKABLE QString previewReadiness() const;
  Q_INVOKABLE bool launchNestedPreview();
@@ -55,7 +57,7 @@ signals: void applicationsChanged(); void statusChanged(); void appearanceChange
 private:
  QString m_distribution,m_id,m_family,m_version,m_manager,m_kernel,m_arch,m_host,m_status,m_winePath,m_bottlesPath;
  QString m_sessionType,m_desktopEnvironment,m_waylandDisplay,m_xDisplay,m_runtimeDirectory,m_runtimeDirectoryStatus;
- bool m_managerAvailable=false; bool m_lightAppearance=false; bool m_qtWaylandPluginAvailable=false; QVariantList m_apps,m_nativeTools,m_availableCompositors;
+ bool m_managerAvailable=false; bool m_lightAppearance=false; QString m_accentColor=QStringLiteral("#4f7cff"); bool m_qtWaylandPluginAvailable=false; QVariantList m_apps,m_nativeTools,m_availableCompositors;
  QProcess m_previewProcess; QString m_previewOutput;
  void setStatus(const QString &s);
  void discoverNativeTools();

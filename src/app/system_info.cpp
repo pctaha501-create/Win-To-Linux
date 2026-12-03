@@ -23,6 +23,7 @@
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QSettings>
+#include <QStringList>
 #include <QStandardPaths>
 #include <QSysInfo>
 #include <QSet>
@@ -50,7 +51,7 @@ bool detectQtWaylandPlugin(){
 }
 SystemInfo::SystemInfo(QObject *p):QObject(p){
  auto d=wtl::DistroDetector::detect();m_distribution=d.name.isEmpty()?QStringLiteral("Unknown Linux"):d.name;m_id=d.id.isEmpty()?QStringLiteral("unknown"):d.id;m_family=d.familyName;m_version=d.versionId.isEmpty()?QStringLiteral("Unknown"):d.versionId;m_manager=d.packageManager.isEmpty()?QStringLiteral("Not detected"):d.packageManager;m_managerAvailable=d.packageManagerAvailable;m_kernel=QSysInfo::kernelVersion();m_arch=QSysInfo::currentCpuArchitecture();m_host=QSysInfo::machineHostName();
- QSettings settings;m_lightAppearance=settings.value(QStringLiteral("appearance/light"),false).toBool();m_winePath=QStandardPaths::findExecutable(QStringLiteral("wine"));m_bottlesPath=QStandardPaths::findExecutable(QStringLiteral("bottles"));m_qtWaylandPluginAvailable=detectQtWaylandPlugin();discoverNativeTools();discoverSession();refreshApplications();
+ QSettings settings;m_lightAppearance=settings.value(QStringLiteral("appearance/light"),false).toBool();m_accentColor=settings.value(QStringLiteral("appearance/accent"),QStringLiteral("#4f7cff")).toString();m_winePath=QStandardPaths::findExecutable(QStringLiteral("wine"));m_bottlesPath=QStandardPaths::findExecutable(QStringLiteral("bottles"));m_qtWaylandPluginAvailable=detectQtWaylandPlugin();discoverNativeTools();discoverSession();refreshApplications();
  m_previewProcess.setProcessChannelMode(QProcess::MergedChannels);
  connect(&m_previewProcess,&QProcess::started,this,[this](){emit previewStateChanged();setStatus(QStringLiteral("Nested preview launcher started. Close the preview window to return to this desktop."));});
  connect(&m_previewProcess,&QProcess::readyReadStandardOutput,this,[this](){m_previewOutput+=QString::fromLocal8Bit(m_previewProcess.readAllStandardOutput());if(m_previewOutput.size()>8192)m_previewOutput=m_previewOutput.right(8192);});
@@ -144,6 +145,8 @@ void SystemInfo::copyDiagnosticReport()const{QGuiApplication::clipboard()->setTe
 QVariantList SystemInfo::recentNotifications()const{QSettings settings;return settings.value(QStringLiteral("notifications/recent")).toList();}
 void SystemInfo::saveRecentNotifications(const QVariantList &notifications){QSettings settings;settings.setValue(QStringLiteral("notifications/recent"),notifications.mid(0,8));}
 bool SystemInfo::lightAppearance()const{return m_lightAppearance;}
+ QString SystemInfo::accentColor()const{return m_accentColor;}
+ void SystemInfo::setAccentColor(const QString &color){static const QStringList allowed={QStringLiteral("#4f7cff"),QStringLiteral("#8b5cf6"),QStringLiteral("#0d9488"),QStringLiteral("#e07836"),QStringLiteral("#d64f75"),QStringLiteral("#64748b")};if(!allowed.contains(color)||m_accentColor==color)return;m_accentColor=color;QSettings settings;settings.setValue(QStringLiteral("appearance/accent"),color);emit appearanceChanged();}
 void SystemInfo::setLightAppearance(bool enabled){if(m_lightAppearance==enabled)return;m_lightAppearance=enabled;QSettings settings;settings.setValue(QStringLiteral("appearance/light"),enabled);emit appearanceChanged();}
 bool SystemInfo::wineAvailable()const{return !m_winePath.isEmpty();} QString SystemInfo::winePath()const{return m_winePath;} bool SystemInfo::bottlesAvailable()const{return !m_bottlesPath.isEmpty();} QString SystemInfo::bottlesPath()const{return m_bottlesPath;}
 void SystemInfo::setStatus(const QString&s){if(m_status==s)return;m_status=s;emit statusChanged();}

@@ -5,6 +5,7 @@ import QtQuick.Dialogs
 ApplicationWindow {
  id: win; visible: true; width: 1120; height: 720; minimumWidth: 820; minimumHeight: 560
  title: "NoEmolaturOS"; color: light ? "#f1f4f8" : "#10141b"
+ palette.highlight: win.accent
  property int page: 0
  property bool light: systemInfo.lightAppearance
  property string search: ""
@@ -31,6 +32,7 @@ ApplicationWindow {
  readonly property color muted: light ? "#647084" : "#aab4c4"
  readonly property color panel: light ? "#ffffff" : "#191f29"
  readonly property color borderColor: light ? "#dce2eb" : "#2b3340"
+ readonly property color accent: systemInfo.accentColor
  header: Rectangle {
   visible: false
   height: 0; color: win.panel; border.color: win.borderColor
@@ -139,7 +141,7 @@ ApplicationWindow {
     id: startMenuColumn; x: 24; y: 24; width: Math.max(0, startMenuScroll.width - 48); height: implicitHeight; spacing: 13
    TextField {
     id: startSearchField; objectName: "startSearchField"
-    placeholderText: "Search apps and NoEmolaturOS sections"
+    placeholderText: "Search apps and settings"
     text: win.startSearch; onTextChanged: win.startSearch=text
     Layout.fillWidth: true; implicitHeight: 42
     background: Rectangle { radius: 7; color: win.panel; border.color: win.light ? "#9aa8bc" : "#586273" }
@@ -545,10 +547,23 @@ ApplicationWindow {
     PackageManagerPage { controller: packageOperations; appEngine: universalApplications; winePrefixPath: winePrefixSelector.currentText.length > 0 ? winePrefixController.rootDirectory + "/" + winePrefixSelector.currentText : ""; Layout.fillWidth: true; Layout.fillHeight: true }
     ColumnLayout { Layout.alignment: Qt.AlignTop; spacing: 12
      Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 90; radius: 12; color: win.panel; border.color: win.borderColor
-      RowLayout { anchors.fill: parent; anchors.margins: 17; ColumnLayout { Layout.fillWidth: true; Label { text: "Light appearance"; color: win.fg; font.bold: true } Label { text: "Switch and save the shell appearance."; color: win.muted; font.pixelSize: 11 } } Switch { checked: systemInfo.lightAppearance; onToggled: systemInfo.lightAppearance=checked } }
+      RowLayout { anchors.fill: parent; anchors.margins: 17; ColumnLayout { Layout.fillWidth: true; Label { text: "Light appearance"; color: win.fg; font.bold: true } Label { text: "Choose a light or dark look."; color: win.muted; font.pixelSize: 11 } } Switch { checked: systemInfo.lightAppearance; onToggled: systemInfo.lightAppearance=checked } }
      }
-     Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 105; radius: 12; color: win.panel; border.color: win.borderColor
-      ColumnLayout { anchors.fill: parent; anchors.margins: 17; spacing: 5; Label { text: "About NoEmolaturOS"; color: win.fg; font.bold: true } Label { text: "Version 0.2.0 · C++20 · Qt 6"; color: win.muted } Label { text: "Runs inside the current desktop; it is not a replacement login session."; color: win.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true } }
+     Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 164; radius: 12; color: win.panel; border.color: win.borderColor
+       ColumnLayout { anchors.fill: parent; anchors.margins: 17; spacing: 10
+        Label { text: "Accent"; color: win.fg; font.bold: true }
+        Label { text: "Pick a color used by controls and highlights."; color: win.muted; font.pixelSize: 11 }
+        RowLayout { spacing: 12
+         Repeater { model: ["#4f7cff","#8b5cf6","#0d9488","#e07836","#d64f75","#64748b"]
+          delegate: Rectangle { required property string modelData; width: 30; height: 30; radius: 15; color: modelData; border.width: systemInfo.accentColor===modelData ? 3 : 0; border.color: win.fg
+           MouseArea { anchors.fill: parent; onClicked: systemInfo.accentColor=modelData }
+          }
+         }
+        }
+       }
+      }
+      Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 105; radius: 12; color: win.panel; border.color: win.borderColor
+      ColumnLayout { anchors.fill: parent; anchors.margins: 17; spacing: 5; Label { text: "About"; color: win.fg; font.bold: true } Label { text: "Version 0.2.0 · C++20 · Qt 6"; color: win.muted } Label { text: "Runs inside the current desktop; it is not a replacement login session."; color: win.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true } }
      }
      Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 220; radius: 12; color: win.panel; border.color: win.borderColor
       ColumnLayout { anchors.fill: parent; anchors.margins: 17; spacing: 7
