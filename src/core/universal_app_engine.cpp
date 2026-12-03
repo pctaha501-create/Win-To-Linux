@@ -109,21 +109,65 @@ bool validDebArchive(const QString &path) {
     return control && data;
 }
 bool zipHasEntry(const QString &path, const QByteArray &wanted) {
-    QFile f(path); if (!f.open(QIODevice::ReadOnly) || f.size()<22) return false;
-    const qint64 tailSize=qMin<qint64>(f.size(),65557); if (!f.seek(f.size()-tailSize)) return false;
-    const QByteArray tail=f.read(tailSize); const int eocd=tail.lastIndexOf(QByteArray::fromHex("504b0506"));
-    if (eocd<0 || eocd+22>tail.size()) return false;
-    const quint32 cdSize=le32(tail,eocd+12), cdOffset=le32(tail,eocd+16);
-    if (cdSize==0xffffffffu || cdOffset==0xffffffffu || cdSize>32*1024*1024u || quint64(cdOffset)+cdSize>quint64(f.size())) return false;
-    if (!f.seek(cdOffset)) return false; const QByteArray cd=f.read(cdSize); if (cd.size()!=cdSize) return false;
-    qsizetype pos=0;
-    while (pos+46<=cd.size() && cd.mid(pos,4)==QByteArray::fromHex("504b0102")) {
-        const quint16 nameLen=le16(cd,pos+28), extraLen=le16(cd,pos+30), commentLen=le16(cd,pos+32);
-        const qsizetype next=pos+46+nameLen+extraLen+commentLen; if (next>cd.size()) return false;
-        if (cd.mid(pos+46,nameLen)==wanted) return true;
-        pos=next;
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly) || f.size() < 22 || wanted.isEmpty()) return false;
+    const qint64 tailSize = qMin<qint64>(f.size(), 65557);
+    if (!f.seek(f.size() - tailSize)) return false;
+    const QByteArray tail = f.read(tailSize);
+    const QByteArray eocdMagic = QByteArray::fromHex("504b0506");
+    int eocd = -1;
+    for (int candidate = tail.lastIndexOf(eocdMagic); candidate >= 0;
+         candidate = tail.lastIndexOf(eocdMagic, candidate - 1)) {
+        if (candidate + 22 > tail.size()) continue;
+        const quint16 commentLength = le16(tail, candidate + 20);
+        if (candidate + 22 + commentLength == tail.size()) { eocd = candidate; break; }
     }
-    return false;
+    if (eocd < 0) return false;
+    const quint16 diskNumber = le16(tail, eocd + 4);
+    const quint16 centralDisk = le16(tail, eocd + 6);
+    const quint16 entriesOnDisk = le16(tail, eocd + 8);
+    const quint16 totalEntries = le16(tail, eocd + 10);
+    const quint32 cdSize = le32(tail, eocd + 12);
+    const quint32 cdOffset = le32(tail, eocd + 16);
+    const quint64 eocdOffset = quint64(f.size() - tailSize) + quint64(eocd);
+    if (diskNumber != 0 || centralDisk != 0 || entriesOnDisk != totalEntries ||
+        totalEntries == 0xffffu || cdSize == 0xffffffffu || cdOffset == 0xffffffffu ||
+        cdSize > 32u * 1024u * 1024u || quint64(cdOffset) + cdSize != eocdOffset ||
+        quint64(cdOffset) + cdSize > quint64(f.size())) return false;
+    if (!f.seek(cdOffset)) return false;
+    const QByteArray cd = f.read(cdSize);
+    if (quint64(cd.size()) != cdSize) return false;
+    qsizetype pos = 0;
+    bool found = false;
+    for (quint32 entry = 0; entry < totalEntries; ++entry) {
+        if (pos + 46 > cd.size() || cd.mid(pos, 4) != QByteArray::fromHex("504b0102")) return false;
+        const quint16 flags = le16(cd, pos + 8);
+        const quint16 method = le16(cd, pos + 10);
+        const quint32 compressedSize = le32(cd, pos + 20);
+        const quint32 uncompressedSize = le32(cd, pos + 24);
+        const quint16 nameLength = le16(cd, pos + 28);
+        const quint16 extraLength = le16(cd, pos + 30);
+        const quint16 commentLength = le16(cd, pos + 32);
+        const quint16 startDisk = le16(cd, pos + 34);
+        const quint32 localOffset = le32(cd, pos + 42);
+        const quint64 next = quint64(pos) + 46u + nameLength + extraLength + commentLength;
+        if (next > quint64(cd.size()) || startDisk != 0 || compressedSize == 0xffffffffu ||
+            uncompressedSize == 0xffffffffu || localOffset == 0xffffffffu) return false;
+        const QByteArray name = cd.mid(pos + 46, nameLength);
+        if (name.isEmpty() || quint64(localOffset) + 30u > cdOffset || !f.seek(localOffset)) return false;
+        const QByteArray local = f.read(30);
+        if (local.size() != 30 || local.left(4) != QByteArray::fromHex("504b0304") ||
+            le16(local, 6) != flags || le16(local, 8) != method) return false;
+        const quint16 localNameLength = le16(local, 26);
+        const quint16 localExtraLength = le16(local, 28);
+        if (localNameLength != nameLength) return false;
+        const QByteArray localName = f.read(localNameLength);
+        if (localName != name || !f.seek(f.pos() + localExtraLength)) return false;
+        if (quint64(f.pos()) + compressedSize > cdOffset) return false;
+        if (name == wanted) found = true;
+        pos = qsizetype(next);
+    }
+    return found && pos == cd.size();
 }
 
 QString interpreter(const QByteArray&h){QString l=QString::fromUtf8(h).section('\n',0,0).trimmed();if(!l.startsWith("#!"))return {};auto a=l.mid(2).trimmed().split(QRegularExpression(R"(\s+)"),Qt::SkipEmptyParts);if(a.isEmpty())return {};QString n=a.first();if(n.endsWith("/env")&&a.size()>1)n=a.at(1);return n;}
