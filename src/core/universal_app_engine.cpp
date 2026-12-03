@@ -31,7 +31,7 @@ bool readElfMetadata(const QString &path, ElfMetadata *metadata=nullptr) {
     QFile f(path);
     if(!f.open(QIODevice::ReadOnly)||f.size()<16) return false;
     const QByteArray ident=f.read(16);
-    if(ident.size()!=16||ident.left(4)!=QByteArray("\\x7f" "ELF",4)) return false;
+    if(ident.size()!=16||ident.left(4)!=QByteArray::fromHex("7f454c46")) return false;
     const quint8 elfClass=quint8(ident.at(4)), encoding=quint8(ident.at(5));
     if((elfClass!=1&&elfClass!=2)||(encoding!=1&&encoding!=2)||quint8(ident.at(6))!=1) return false;
     const bool little=encoding==1;
