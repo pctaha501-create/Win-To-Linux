@@ -61,6 +61,14 @@ int main(int argc, char **argv) {
     QByteArray badPeSection=pe; put32(badPeSection,section+20,0x3f0);
     QByteArray badPeClass=pe; put16(badPeClass,coff,0x014c);
     QByteArray badPeExecutable=pe; put16(badPeExecutable,coff+18,0x0000);
+    QByteArray pe32(0x400,0); pe32[0]='M'; pe32[1]='Z'; put32(pe32,0x3c,0x40); pe32.replace(0x40,4,QByteArray("PE\0\0",4));
+    const qsizetype coff32=0x44, optional32=coff32+20, section32=optional32+0xe0;
+    put16(pe32,coff32,0x014c); put16(pe32,coff32+2,1); put16(pe32,coff32+16,0xe0); put16(pe32,coff32+18,0x0002);
+    put16(pe32,optional32,0x10b); put32(pe32,optional32+56,0x2000); put32(pe32,optional32+60,0x200);
+    put32(pe32,section32+16,0x200); put32(pe32,section32+20,0x200);
+    QByteArray peDll=pe; put16(peDll,coff+18,0x2022);
+    const QString exe32=temp.filePath("sample32.exe"), dllExe=temp.filePath("sample.dll.exe");
+    check(write(exe32,pe32),"valid PE32 x86 image fixture"); check(write(dllExe,peDll),"PE image marked as a DLL fixture");
     check(write(exe,pe),"valid PE32+ image, optional header and section table fixture");
     check(write(badExe,"MZ"+QByteArray(80,'x')),"invalid MZ lookalike fixture");
     const QString badPeOpt=temp.filePath("bad-pe-optional.exe"), badPeRaw=temp.filePath("bad-pe-raw.exe"), badPeMachine=temp.filePath("bad-pe-machine.exe"), badPeFlags=temp.filePath("bad-pe-flags.exe");
@@ -103,6 +111,8 @@ int main(int argc, char **argv) {
     check(UniversalAppEngine::detectFormat(rpm)==ApplicationFormat::RpmPackage,"validate RPM lead, signature header and main package header");
     check(UniversalAppEngine::detectFormat(badRpm)==ApplicationFormat::Unknown,"reject RPM with out-of-range header index");
     check(UniversalAppEngine::detectFormat(exe)==ApplicationFormat::WindowsExecutable,"validate PE COFF, PE32+ optional header and section bounds");
+    check(UniversalAppEngine::detectFormat(exe32)==ApplicationFormat::WindowsExecutable,"recognize structurally valid PE32 x86 executable");
+    check(UniversalAppEngine::detectFormat(dllExe)==ApplicationFormat::Unknown,"do not treat a PE DLL as a directly launchable executable");
     check(UniversalAppEngine::detectFormat(badExe)==ApplicationFormat::Unknown,"reject generic MZ file without PE header");
     check(UniversalAppEngine::detectFormat(badPeOpt)==ApplicationFormat::Unknown,"reject invalid PE optional-header magic");
     check(UniversalAppEngine::detectFormat(badPeRaw)==ApplicationFormat::Unknown,"reject PE section data outside file bounds");

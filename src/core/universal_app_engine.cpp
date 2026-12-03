@@ -183,7 +183,8 @@ bool hasPeHeader(const QString &path) {
     const quint16 machine=le16(coff,0), sectionCount=le16(coff,2);
     const quint16 optionalSize=le16(coff,16), characteristics=le16(coff,18);
     if (machine==0 || sectionCount==0 || sectionCount>96 || (characteristics&0x0002u)==0 ||
-        optionalSize<96 || optionalSize>4096 || quint64(f.pos())+optionalSize>quint64(f.size())) return false;
+        (characteristics&0x2000u)!=0 || optionalSize<96 || optionalSize>4096 ||
+        quint64(f.pos())+optionalSize>quint64(f.size())) return false;
     const QByteArray optional=f.read(optionalSize);
     if (optional.size()!=optionalSize) return false;
     const quint16 magicValue=le16(optional,0);
