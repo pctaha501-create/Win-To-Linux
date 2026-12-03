@@ -40,7 +40,7 @@ int main(int argc, char **argv) {
 #else
     const quint16 hostElfMachine=0;
 #endif
-    auto elfFixture=[&](quint16 machine){QByteArray b(120,0);b.replace(0,4,QByteArray::fromHex("7f454c46"));b[4]=char(2);b[5]=char(1);b[6]=char(1);b[16]=char(2);b[18]=char(machine&255);b[19]=char(machine>>8);b[20]=char(1);b[52]=char(64);b[54]=char(56);b[56]=char(1);b[64]=char(1);b[68]=char(5);b[72]=char(0);b[80]=char(0);b[88]=char(120);b[96]=char(120);b[104]=char(120);b[112]=char(0);return b;};
+    auto elfFixture=[&](quint16 machine){QByteArray b(120,0);b.replace(0,4,QByteArray::fromHex("7f454c46"));b[4]=char(2);b[5]=char(1);b[6]=char(1);b[16]=char(2);b[18]=char(machine&255);b[19]=char(machine>>8);b[20]=char(1);b[32]=char(64);b[52]=char(64);b[54]=char(56);b[56]=char(1);b[64]=char(1);b[68]=char(5);b[72]=char(0);b[80]=char(0);b[88]=char(120);b[96]=char(120);b[104]=char(120);b[112]=char(0);return b;};
     auto arMember = [&](const QByteArray &name, const QByteArray &payload) { QByteArray h=name+"/"; h=h.leftJustified(16,' ')+QByteArray("0").leftJustified(12,' ')+QByteArray("0").leftJustified(6,' ')+QByteArray("0").leftJustified(6,' ')+QByteArray("100644").leftJustified(8,' ')+QByteArray::number(payload.size()).leftJustified(10,' ')+"`\n"; return h+payload+(payload.size()%2?QByteArray("\n"):QByteArray()); };
     QByteArray debBytes="!<arch>\n"+arMember("debian-binary","2.0\n")+arMember("control.tar.xz","x")+arMember("data.tar.xz","y");
     check(write(deb,debBytes),"valid DEB ar fixture"); check(write(badDeb,QByteArray("!<arch>\n")+"not a deb archive"),"invalid DEB lookalike fixture");
