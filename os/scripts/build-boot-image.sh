@@ -42,10 +42,18 @@ for i in {1..20}; do [[ -b "$P3" ]] && break; sleep 0.25; done
 [[ -b "$P2" && -b "$P3" ]] || fail "partition devices did not appear for $LOOP"
 mkfs.vfat -F 32 -n NOEMO_EFI "$P2"
 mkfs.ext4 -F -L NOEMO_ROOT "$P3"
+ROOT_UUID="$(blkid -s UUID -o value "$P3")"
+EFI_UUID="$(blkid -s UUID -o value "$P2")"
+[[ -n "$ROOT_UUID" && -n "$EFI_UUID" ]] || fail "could not read filesystem UUIDs"
 mount "$P3" "$MNT"
 mkdir -p "$MNT/boot/efi" "$MNT/boot/grub"
 mount "$P2" "$MNT/boot/efi"
 tar -C "$ROOTFS" -cpf - . | tar -C "$MNT" -xpf -
+cat > "$MNT/etc/fstab" <<FSTAB
+# Filesystems for this NoEmolaturOS disk image.
+UUID=$ROOT_UUID / ext4 defaults,noatime 0 1
+UUID=$EFI_UUID /boot/efi vfat umask=0077 0 1
+FSTAB
 
 for p in dev dev/pts proc sys run; do mkdir -p "$MNT/$p"; done
 mount --rbind /dev "$MNT/dev"

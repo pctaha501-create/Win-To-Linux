@@ -3,9 +3,11 @@ set -Eeuo pipefail
 IMAGE="${1:?usage: test-boot-image.sh IMAGE.qcow2}"
 LOG="${2:-${IMAGE}.boot.log}"
 command -v qemu-system-x86_64 >/dev/null 2>&1 || { echo "qemu-system-x86_64 is required" >&2; exit 1; }
+command -v qemu-img >/dev/null 2>&1 || { echo "qemu-img is required" >&2; exit 1; }
 [[ -s "$IMAGE" ]] || { echo "boot image missing: $IMAGE" >&2; exit 1; }
+qemu-img check "$IMAGE"
 set +e
-timeout --signal=TERM 100s qemu-system-x86_64 \
+timeout --signal=TERM 120s qemu-system-x86_64 \
   -machine accel=tcg -cpu max -m 2048 -smp 2 \
   -drive "file=$IMAGE,format=qcow2,if=ide" \
   -display none -serial stdio -monitor none -no-reboot \
@@ -17,8 +19,16 @@ if [[ "$status" -ne 0 && "$status" -ne 124 && "$status" -ne 143 ]]; then
   echo "QEMU exited unexpectedly with status $status" >&2
   exit "$status"
 fi
-grep -Eiq 'Linux version|systemd\[1\]|Reached target.*(Multi-User|Basic)|Started Serial Getty|NoEmolaturOS' "$LOG" || {
-  echo "QEMU did not reach a recognizable Linux userspace boot milestone" >&2
+if grep -Eiq 'Kernel panic|VFS: Unable to mount root fs|You are in emergency mode|Failed to mount .*root|dracut.*emergency' "$LOG"; then
+  echo "BIOS boot reached a fatal kernel or root-filesystem error" >&2
   exit 1
+fi
+grep -Eiq 'Linux version [0-9]' "$LOG" || { echo "BIOS: kernel did not start" >&2; exit 1; }
+grep -Eiq 'systemd\[1\].*(systemd|running in system mode)|systemd\[1\]:' "$LOG" || { echo "BIOS: systemd PID 1 did not start" >&2; exit 1; }
+grep -Eiq 'Reached target (Multi-User System|Graphical Interface|Basic System)' "$LOG" || {
+  echo "BIOS: systemd did not reach a normal boot target" >&2; exit 1;
 }
-echo "PASS: QEMU booted the NoEmolaturOS image and reached Linux userspace"
+grep -Eiq 'Started Serial Getty on ttyS0|ttyS0.*login:' "$LOG" || {
+  echo "BIOS: serial login service did not start" >&2; exit 1;
+}
+echo "PASS: BIOS boot reached a normal systemd target and started serial login"

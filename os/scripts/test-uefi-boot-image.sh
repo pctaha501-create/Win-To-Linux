@@ -12,11 +12,12 @@ for candidate in /usr/share/OVMF/OVMF_VARS_4M.fd /usr/share/OVMF/OVMF_VARS.fd; d
 done
 [[ -n "$CODE" && -n "$VARS_TEMPLATE" ]] || { echo "OVMF UEFI firmware files not found; install ovmf" >&2; exit 1; }
 [[ -s "$IMAGE" ]] || { echo "boot image missing: $IMAGE" >&2; exit 1; }
+qemu-img check "$IMAGE"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 cp "$VARS_TEMPLATE" "$TMP/OVMF_VARS.fd"
 set +e
-timeout --signal=TERM 100s qemu-system-x86_64 \
+timeout --signal=TERM 120s qemu-system-x86_64 \
   -machine q35,accel=tcg -cpu max -m 2048 -smp 2 \
   -drive if=pflash,format=raw,unit=0,readonly=on,file="$CODE" \
   -drive if=pflash,format=raw,unit=1,file="$TMP/OVMF_VARS.fd" \
@@ -30,8 +31,16 @@ if [[ "$status" -ne 0 && "$status" -ne 124 && "$status" -ne 143 ]]; then
   echo "UEFI QEMU exited unexpectedly with status $status" >&2
   exit "$status"
 fi
-grep -Eiq 'Linux version|systemd\[1\]|Reached target.*(Multi-User|Basic)|Started Serial Getty|NoEmolaturOS' "$LOG" || {
-  echo "UEFI firmware did not boot the target into Linux userspace" >&2
+if grep -Eiq 'Kernel panic|VFS: Unable to mount root fs|You are in emergency mode|Failed to mount .*root|dracut.*emergency' "$LOG"; then
+  echo "UEFI boot reached a fatal kernel or root-filesystem error" >&2
   exit 1
+fi
+grep -Eiq 'Linux version [0-9]' "$LOG" || { echo "UEFI: kernel did not start" >&2; exit 1; }
+grep -Eiq 'systemd\[1\].*(systemd|running in system mode)|systemd\[1\]:' "$LOG" || { echo "UEFI: systemd PID 1 did not start" >&2; exit 1; }
+grep -Eiq 'Reached target (Multi-User System|Graphical Interface|Basic System)' "$LOG" || {
+  echo "UEFI: systemd did not reach a normal boot target" >&2; exit 1;
 }
-echo "PASS: OVMF UEFI booted the NoEmolaturOS image and reached Linux userspace"
+grep -Eiq 'Started Serial Getty on ttyS0|ttyS0.*login:' "$LOG" || {
+  echo "UEFI: serial login service did not start" >&2; exit 1;
+}
+echo "PASS: OVMF UEFI boot reached a normal systemd target and started serial login"
