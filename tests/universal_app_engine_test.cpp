@@ -22,7 +22,25 @@ int main(int argc, char **argv) {
         if (executable) QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner | QFile::ReadGroup | QFile::ExeGroup | QFile::ReadOther | QFile::ExeOther);
         return true;
     };
-    const QString deb=temp.filePath("sample.deb"), badDeb=temp.filePath("bad.deb"), rpm=temp.filePath("sample.rpm"), badRpm=temp.filePath("bad.rpm"), exe=temp.filePath("sample.exe"), badExe=temp.filePath("bad.exe"), apk=temp.filePath("sample.apk"), badApk=temp.filePath("bad.apk"), badZipApk=temp.filePath("bad-zip.apk"), py=temp.filePath("sample.py"), sh=temp.filePath("sample.sh"), elf=temp.filePath("sample-elf"), app1=temp.filePath("type1.AppImage"), app2=temp.filePath("type2.AppImage"), fakeApp=temp.filePath("fake.AppImage"), snap=temp.filePath("sample.snap"), fakeSnap=temp.filePath("fake.img"), msiDoc=temp.filePath("sample.doc"), flatpak=temp.filePath("sample.flatpak"), fakeFlatpak=temp.filePath("fake.flatpak"), jar=temp.filePath("sample.jar");
+    const QString deb=temp.filePath("sample.deb"), badDeb=temp.filePath("bad.deb"), rpm=temp.filePath("sample.rpm"), badRpm=temp.filePath("bad.rpm"), exe=temp.filePath("sample.exe"), badExe=temp.filePath("bad.exe"), apk=temp.filePath("sample.apk"), badApk=temp.filePath("bad.apk"), badZipApk=temp.filePath("bad-zip.apk"), py=temp.filePath("sample.py"), sh=temp.filePath("sample.sh"), elf=temp.filePath("sample-elf"), badElf=temp.filePath("bad-elf"), wrongArch=temp.filePath("wrong-arch"), app1=temp.filePath("type1.AppImage"), app2=temp.filePath("type2.AppImage"), fakeApp=temp.filePath("fake.AppImage"), snap=temp.filePath("sample.snap"), fakeSnap=temp.filePath("fake.img"), msiDoc=temp.filePath("sample.doc"), flatpak=temp.filePath("sample.flatpak"), fakeFlatpak=temp.filePath("fake.flatpak"), jar=temp.filePath("sample.jar");
+#if defined(__x86_64__)
+    const quint16 hostElfMachine=62;
+#elif defined(__i386__)
+    const quint16 hostElfMachine=3;
+#elif defined(__aarch64__)
+    const quint16 hostElfMachine=183;
+#elif defined(__arm__)
+    const quint16 hostElfMachine=40;
+#elif defined(__riscv) && __riscv_xlen == 64
+    const quint16 hostElfMachine=243;
+#elif defined(__powerpc64__)
+    const quint16 hostElfMachine=21;
+#elif defined(__s390x__)
+    const quint16 hostElfMachine=22;
+#else
+    const quint16 hostElfMachine=0;
+#endif
+    auto elfFixture=[&](quint16 machine){QByteArray b(120,0);b.replace(0,4,QByteArray::fromHex("7f454c46"));b[4]=char(2);b[5]=char(1);b[6]=char(1);b[16]=char(2);b[18]=char(machine&255);b[19]=char(machine>>8);b[20]=char(1);b[52]=char(64);b[54]=char(56);b[56]=char(1);b[64]=char(1);b[68]=char(5);b[72]=char(0);b[80]=char(0);b[88]=char(120);b[96]=char(120);b[104]=char(120);b[112]=char(0);return b;};
     auto arMember = [&](const QByteArray &name, const QByteArray &payload) { QByteArray h=name+"/"; h=h.leftJustified(16,' ')+QByteArray("0").leftJustified(12,' ')+QByteArray("0").leftJustified(6,' ')+QByteArray("0").leftJustified(6,' ')+QByteArray("100644").leftJustified(8,' ')+QByteArray::number(payload.size()).leftJustified(10,' ')+"`\n"; return h+payload+(payload.size()%2?QByteArray("\n"):QByteArray()); };
     QByteArray debBytes="!<arch>\n"+arMember("debian-binary","2.0\n")+arMember("control.tar.xz","x")+arMember("data.tar.xz","y");
     check(write(deb,debBytes),"valid DEB ar fixture"); check(write(badDeb,QByteArray("!<arch>\n")+"not a deb archive"),"invalid DEB lookalike fixture");
@@ -44,10 +62,14 @@ int main(int argc, char **argv) {
     check(write(msiDoc,QByteArray::fromHex("d0cf11e0a1b11ae1")+QByteArray(128,'d')),"OLE document lookalike fixture");
     check(write(py,QByteArray::fromHex("23212f7573722f62696e2f656e7620707974686f6e330a7072696e7428276f6b27290a")),"Python fixture");
     check(write(sh,QByteArray::fromHex("23212f62696e2f73680a6563686f206f6b0a")),"shell fixture");
-    check(write(elf,QByteArray::fromHex("7f454c46")+QByteArray(20,char(0)),true),"ELF fixture");
-    check(write(app1,QByteArray::fromHex("7f454c46")+QByteArray(4,char(0))+QByteArray("AI\x01",3)+QByteArray(20,char(0)),true),"AppImage type 1 fixture");
-    check(write(app2,QByteArray::fromHex("7f454c46")+QByteArray(4,char(0))+QByteArray("AI\x02",3)+QByteArray(20,char(0)),true),"AppImage type 2 fixture");
-    check(write(fakeApp,QByteArray::fromHex("7f454c46")+QByteArray(40,char(0)),true),"plain ELF with AppImage suffix fixture");
+    check(write(elf,elfFixture(hostElfMachine),true),"structurally valid host ELF fixture");
+    check(write(badElf,QByteArray::fromHex("7f454c46")+QByteArray(20,char(0)),true),"truncated ELF lookalike fixture");
+    check(write(wrongArch,elfFixture(hostElfMachine==62?183:62),true),"valid ELF for incompatible CPU architecture fixture");
+    QByteArray appImage1=elfFixture(hostElfMachine);appImage1.replace(8,3,QByteArray("AI\x01",3));
+    QByteArray appImage2=elfFixture(hostElfMachine);appImage2.replace(8,3,QByteArray("AI\x02",3));
+    check(write(app1,appImage1,true),"AppImage type 1 ELF fixture");
+    check(write(app2,appImage2,true),"AppImage type 2 ELF fixture");
+    check(write(fakeApp,elfFixture(hostElfMachine),true),"plain ELF with AppImage suffix fixture");
     check(UniversalAppEngine::detectFormat(deb)==ApplicationFormat::DebianPackage,"validate DEB ar members");
     check(UniversalAppEngine::detectFormat(badDeb)==ApplicationFormat::Unknown,"reject invalid DEB ar archive");
     check(UniversalAppEngine::detectFormat(rpm)==ApplicationFormat::RpmPackage,"validate RPM lead, signature header and main package header");
@@ -63,7 +85,9 @@ int main(int argc, char **argv) {
     check(UniversalAppEngine::detectFormat(jar)==ApplicationFormat::JavaArchive,"JAR ZIP signature");
     check(UniversalAppEngine::detectFormat(py)==ApplicationFormat::PythonScript,"Python shebang");
     check(UniversalAppEngine::detectFormat(sh)==ApplicationFormat::ShellScript,"POSIX shell shebang");
-    check(UniversalAppEngine::detectFormat(elf)==ApplicationFormat::NativeElf,"ELF signature");
+    check(UniversalAppEngine::detectFormat(elf)==ApplicationFormat::NativeElf,"validate ELF header and program table");
+    check(UniversalAppEngine::detectFormat(badElf)==ApplicationFormat::Unknown,"reject truncated ELF header");
+    check(UniversalAppEngine::detectFormat(wrongArch)==ApplicationFormat::NativeElf,"recognize structurally valid foreign-architecture ELF");
     check(UniversalAppEngine::detectFormat(app1)==ApplicationFormat::AppImage,"AppImage type 1 signature");
     check(UniversalAppEngine::detectFormat(app2)==ApplicationFormat::AppImage,"AppImage type 2 signature");
     check(UniversalAppEngine::detectFormat(fakeApp)==ApplicationFormat::NativeElf,"do not trust AppImage filename extension");
@@ -126,6 +150,8 @@ int main(int argc, char **argv) {
     const auto pythonPlan=UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(py),caps);
     check(pythonPlan.supported&&pythonPlan.backend==RuntimeBackend::Python,"Python launch plan");
     check(executePlan(pythonPlan),"execute Python script in disposable process");
+    const auto wrongArchPlan=UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(wrongArch),caps);
+    check(!wrongArchPlan.supported&&wrongArchPlan.error.contains("architecture"),"refuse incompatible ELF CPU architecture");
     const auto nativePlan=UniversalAppEngine::planLaunch(UniversalAppEngine::inspect(QStringLiteral("/bin/true")),caps);
     check(nativePlan.supported&&nativePlan.backend==RuntimeBackend::Native,"native ELF launch plan");
     check(executePlan(nativePlan),"execute native ELF in disposable process");

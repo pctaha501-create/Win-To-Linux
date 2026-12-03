@@ -10,6 +10,83 @@ ApplicationPlan unsupported(const QString&r,const QStringList&d={}){ApplicationP
 ApplicationPlan command(RuntimeBackend b,const QString&p,const QStringList&a,const QStringList&d={}){if(p.isEmpty())return unsupported("Required runtime executable was not found.",d);ApplicationPlan x;x.backend=b;x.program=p;x.arguments=a;x.dependencies=d;x.supported=true;return x;}
 QString exe(const QString&n){return QStandardPaths::findExecutable(n);}
 bool magic(const QByteArray&d,const char*m,qsizetype n){return d.size()>=n&&d.left(n)==QByteArray(m,n);}
+struct ElfMetadata { quint16 machine=0; quint16 type=0; quint8 elfClass=0; };
+quint16 elf16(const QByteArray &b, qsizetype i, bool little) {
+    const quint8 a=quint8(b.at(i)), c=quint8(b.at(i+1));
+    return little ? quint16(a | (quint16(c)<<8)) : quint16((quint16(a)<<8)|c);
+}
+quint32 elf32(const QByteArray &b, qsizetype i, bool little) {
+    quint32 v=0;
+    if(little) for(int n=3;n>=0;--n) v=(v<<8)|quint8(b.at(i+n));
+    else for(int n=0;n<4;++n) v=(v<<8)|quint8(b.at(i+n));
+    return v;
+}
+quint64 elf64(const QByteArray &b, qsizetype i, bool little) {
+    quint64 v=0;
+    if(little) for(int n=7;n>=0;--n) v=(v<<8)|quint8(b.at(i+n));
+    else for(int n=0;n<8;++n) v=(v<<8)|quint8(b.at(i+n));
+    return v;
+}
+bool readElfMetadata(const QString &path, ElfMetadata *metadata=nullptr) {
+    QFile f(path);
+    if(!f.open(QIODevice::ReadOnly)||f.size()<16) return false;
+    const QByteArray ident=f.read(16);
+    if(ident.size()!=16||ident.left(4)!=QByteArray("\\x7f" "ELF",4)) return false;
+    const quint8 elfClass=quint8(ident.at(4)), encoding=quint8(ident.at(5));
+    if((elfClass!=1&&elfClass!=2)||(encoding!=1&&encoding!=2)||quint8(ident.at(6))!=1) return false;
+    const bool little=encoding==1;
+    const qsizetype headerSize=elfClass==1?52:64;
+    const qsizetype phMin=elfClass==1?32:56;
+    if(f.size()<headerSize||!f.seek(0)) return false;
+    const QByteArray h=f.read(headerSize);
+    if(h.size()!=headerSize) return false;
+    const quint16 type=elf16(h,16,little), machine=elf16(h,18,little);
+    if((type!=2&&type!=3)||machine==0||elf32(h,20,little)!=1||elf16(h,elfClass==1?40:52,little)<headerSize) return false;
+    const quint64 phoff=elfClass==1?elf32(h,28,little):elf64(h,32,little);
+    const quint16 phentsize=elf16(h,elfClass==1?42:54,little), phnum=elf16(h,elfClass==1?44:56,little);
+    if(phnum==0||phnum==0xffffu||phnum>4096||phentsize<phMin||
+       phoff>quint64(f.size())||quint64(phentsize)*phnum>quint64(f.size())-phoff) return false;
+    for(quint16 n=0;n<phnum;++n) {
+        const quint64 at=phoff+quint64(n)*phentsize;
+        if(!f.seek(qint64(at))) return false;
+        const QByteArray ph=f.read(phentsize);
+        if(ph.size()!=phentsize) return false;
+        const quint32 segmentType=elf32(ph,0,little);
+        const quint64 offset=elfClass==1?elf32(ph,4,little):elf64(ph,8,little);
+        const quint64 fileSize=elfClass==1?elf32(ph,16,little):elf64(ph,32,little);
+        const quint64 memorySize=elfClass==1?elf32(ph,20,little):elf64(ph,40,little);
+        if(offset>quint64(f.size())||fileSize>quint64(f.size())-offset) return false;
+        if(segmentType==1&&memorySize<fileSize) return false;
+        if(segmentType==3) {
+            if(fileSize<2||fileSize>4096||!f.seek(qint64(offset))) return false;
+            const QByteArray interpreter=f.read(qsizetype(fileSize));
+            if(interpreter.size()!=qsizetype(fileSize)||interpreter.back()!=char(0)||
+               interpreter.indexOf(char(0))!=interpreter.size()-1||interpreter.at(0)!='/') return false;
+        }
+    }
+    if(metadata) { metadata->machine=machine; metadata->type=type; metadata->elfClass=elfClass; }
+    return true;
+}
+bool elfMachineMatchesHost(quint16 machine) {
+#if defined(__x86_64__)
+    return machine==62 || machine==3;
+#elif defined(__i386__)
+    return machine==3;
+#elif defined(__aarch64__)
+    return machine==183 || machine==40;
+#elif defined(__arm__)
+    return machine==40;
+#elif defined(__riscv) && __riscv_xlen == 64
+    return machine==243;
+#elif defined(__powerpc64__)
+    return machine==21;
+#elif defined(__s390x__)
+    return machine==22;
+#else
+    Q_UNUSED(machine);
+    return false;
+#endif
+}
 QString safeFile(const QString&p){QFileInfo i(p);if(!i.exists()||!i.isFile()||i.isSymLink())return {};return i.canonicalFilePath();}
 QString safeDirectory(const QString&p){QFileInfo i(p);if(!i.exists()||!i.isDir()||i.isSymLink())return {};QString c=i.canonicalFilePath();return c.isEmpty()||c==QStringLiteral("/")?QString():c;}
 QString safeWinePrefix(const QString&p){QString root=safeDirectory(p);return !root.isEmpty()&&UniversalAppEngine::isValidWinePrefix(root)?root:QString();}
@@ -195,7 +272,7 @@ ApplicationFormat UniversalAppEngine::detectFormat(const QString&p){
  if(s=="msi" && magic(h,"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1",8))return ApplicationFormat::WindowsInstaller;
  if(s=="snap" && f.size()>96 && magic(h,"hsqs",4))return ApplicationFormat::SnapPackage;
  if(magic(h,"PK\x03\x04",4)){if(s=="apk" && zipHasEntry(path,"AndroidManifest.xml"))return ApplicationFormat::AndroidPackage;if(s=="jar")return ApplicationFormat::JavaArchive;}
- if(magic(h,"\x7f""ELF",4)){const QByteArray appImageMagic=h.mid(8,3);if(appImageMagic==QByteArray("AI\x01",3)||appImageMagic==QByteArray("AI\x02",3))return ApplicationFormat::AppImage;return ApplicationFormat::NativeElf;}
+ if(magic(h,"\x7f""ELF",4)){if(!readElfMetadata(path))return ApplicationFormat::Unknown;const QByteArray appImageMagic=h.mid(8,3);if(appImageMagic==QByteArray("AI\x01",3)||appImageMagic==QByteArray("AI\x02",3))return ApplicationFormat::AppImage;return ApplicationFormat::NativeElf;}
  if(s=="flatpak" && magic(h,"flatpak",7) && f.size()>7)return ApplicationFormat::FlatpakBundle;
  QString i=interpreter(h);if(i.contains("python")||s=="py")return ApplicationFormat::PythonScript;
  if(i.endsWith("/sh")||i.endsWith("/bash")||i=="sh"||i=="bash"||s=="sh")return ApplicationFormat::ShellScript;
@@ -204,7 +281,7 @@ ApplicationFormat UniversalAppEngine::detectFormat(const QString&p){
 ApplicationPlan UniversalAppEngine::planLaunch(const ApplicationDescriptor&a,const RuntimeCapabilities&c){
  QString p=safeFile(a.path);if(p.isEmpty())return unsupported("Selected application file does not exist or is unsafe.");QFileInfo i(p);
  switch(a.format){
- case ApplicationFormat::NativeElf:case ApplicationFormat::AppImage:if(!i.isExecutable())return unsupported("Executable permission is missing.");return command(a.format==ApplicationFormat::AppImage?RuntimeBackend::AppImage:RuntimeBackend::Native,p,{});
+ case ApplicationFormat::NativeElf:case ApplicationFormat::AppImage:{ElfMetadata elf;if(!readElfMetadata(p,&elf))return unsupported("ELF executable header or program table is malformed.");if(!elfMachineMatchesHost(elf.machine))return unsupported("ELF CPU architecture is incompatible with this host.",{"matching CPU architecture or a separately configured compatibility runtime"});if(!i.isExecutable())return unsupported("Executable permission is missing.");return command(a.format==ApplicationFormat::AppImage?RuntimeBackend::AppImage:RuntimeBackend::Native,p,{});}
  case ApplicationFormat::WindowsExecutable:{const QString prefix=safeWinePrefix(c.winePrefix);const QString compatData=safeDirectory(c.protonDataPath);if(!c.wine.isEmpty()&&!prefix.isEmpty()){auto x=command(RuntimeBackend::Wine,c.wine,{p});x.environment.insert("WINEPREFIX",prefix);return x;}if(!c.proton.isEmpty()&&!compatData.isEmpty()){auto x=command(RuntimeBackend::Proton,c.proton,{"run",p});x.environment.insert("STEAM_COMPAT_DATA_PATH",compatData);return x;}return unsupported("A configured isolated Windows runtime is required.",{"Create/select a managed Wine prefix, or configure Proton with an existing compatibility-data directory."});}
  case ApplicationFormat::WindowsInstaller:{const QString prefix=safeWinePrefix(c.winePrefix);if(c.wine.isEmpty()||prefix.isEmpty())return unsupported("Wine and a valid isolated Wine prefix are required for MSI installers.",{"wine","managed Wine prefix"});auto x=command(RuntimeBackend::Wine,c.wine,{"msiexec","/i",p});x.environment.insert("WINEPREFIX",prefix);return x;}
  case ApplicationFormat::AndroidPackage:return unsupported("APK files must be installed before launch.",{"Waydroid"});

@@ -91,3 +91,8 @@ Steam may detect Wine/Proton, reject unsupported configurations, or restrict par
 ## RPM package validation
 
 RPM detection validates the 96-byte package lead, the signature header, the aligned main header, bounded index/store sizes, and each indexed value range. The main header must contain a non-empty package-name string. A matching four-byte magic value or `.rpm` suffix alone is never sufficient; malformed and truncated headers fail closed. This is structural validation, not cryptographic signature verification.
+
+
+## ELF executable validation
+
+Native ELF and AppImage detection validates the ELF class, byte order, version, executable/shared-object type, header sizes, bounded program-header table, and file-backed segment ranges. PT_LOAD segments must not claim more file bytes than the file contains, and PT_INTERP must be a bounded absolute, NUL-terminated loader path. Launch planning checks the ELF machine against the host architecture and refuses incompatible binaries instead of passing them blindly to the kernel. This is structural and architecture preflight only: it does not resolve every shared-library dependency, validate signatures, or prove that an application will run correctly.
