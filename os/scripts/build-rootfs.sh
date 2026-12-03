@@ -52,7 +52,7 @@ mmdebstrap_args=(
 )
 attempt=1
 while :; do
-  if mmdebstrap "${mmdebstrap_args[@]}" "$SUITE" "$TARGET" "$MIRROR"; then
+  if mmdebstrap --verbose "${mmdebstrap_args[@]}" "$SUITE" "$TARGET" "$MIRROR"; then
     break
   fi
   if (( attempt >= 3 )); then
