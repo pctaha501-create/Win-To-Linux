@@ -86,3 +86,8 @@ Steam may detect Wine/Proton, reject unsupported configurations, or restrict par
 8. Steam Windows-client behavior is tested separately from Steam Linux-client + Proton game behavior; no universal compatibility claim is made from a single launch.
 9. Invalid signatures, tampered hashes, malformed archives and unknown installers are rejected.
 10. Installation and launch require confirmation; privileged requests are separately authorized.
+
+
+## RPM package validation
+
+RPM detection validates the 96-byte package lead, the signature header, the aligned main header, bounded index/store sizes, and each indexed value range. The main header must contain a non-empty package-name string. A matching four-byte magic value or `.rpm` suffix alone is never sufficient; malformed and truncated headers fail closed. This is structural validation, not cryptographic signature verification.

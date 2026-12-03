@@ -22,11 +22,16 @@ int main(int argc, char **argv) {
         if (executable) QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner | QFile::ReadGroup | QFile::ExeGroup | QFile::ReadOther | QFile::ExeOther);
         return true;
     };
-    const QString deb=temp.filePath("sample.deb"), badDeb=temp.filePath("bad.deb"), rpm=temp.filePath("sample.rpm"), exe=temp.filePath("sample.exe"), badExe=temp.filePath("bad.exe"), apk=temp.filePath("sample.apk"), badApk=temp.filePath("bad.apk"), py=temp.filePath("sample.py"), sh=temp.filePath("sample.sh"), elf=temp.filePath("sample-elf"), app1=temp.filePath("type1.AppImage"), app2=temp.filePath("type2.AppImage"), fakeApp=temp.filePath("fake.AppImage"), snap=temp.filePath("sample.snap"), fakeSnap=temp.filePath("fake.img"), msiDoc=temp.filePath("sample.doc"), flatpak=temp.filePath("sample.flatpak"), fakeFlatpak=temp.filePath("fake.flatpak"), jar=temp.filePath("sample.jar");
+    const QString deb=temp.filePath("sample.deb"), badDeb=temp.filePath("bad.deb"), rpm=temp.filePath("sample.rpm"), badRpm=temp.filePath("bad.rpm"), exe=temp.filePath("sample.exe"), badExe=temp.filePath("bad.exe"), apk=temp.filePath("sample.apk"), badApk=temp.filePath("bad.apk"), py=temp.filePath("sample.py"), sh=temp.filePath("sample.sh"), elf=temp.filePath("sample-elf"), app1=temp.filePath("type1.AppImage"), app2=temp.filePath("type2.AppImage"), fakeApp=temp.filePath("fake.AppImage"), snap=temp.filePath("sample.snap"), fakeSnap=temp.filePath("fake.img"), msiDoc=temp.filePath("sample.doc"), flatpak=temp.filePath("sample.flatpak"), fakeFlatpak=temp.filePath("fake.flatpak"), jar=temp.filePath("sample.jar");
     auto arMember = [&](const QByteArray &name, const QByteArray &payload) { QByteArray h=name+"/"; h=h.leftJustified(16,' ')+QByteArray("0").leftJustified(12,' ')+QByteArray("0").leftJustified(6,' ')+QByteArray("0").leftJustified(6,' ')+QByteArray("100644").leftJustified(8,' ')+QByteArray::number(payload.size()).leftJustified(10,' ')+"`\n"; return h+payload+(payload.size()%2?QByteArray("\n"):QByteArray()); };
     QByteArray debBytes="!<arch>\n"+arMember("debian-binary","2.0\n")+arMember("control.tar.xz","x")+arMember("data.tar.xz","y");
     check(write(deb,debBytes),"valid DEB ar fixture"); check(write(badDeb,QByteArray("!<arch>\n")+"not a deb archive"),"invalid DEB lookalike fixture");
-    check(write(rpm,QByteArray::fromHex("edabeedb")+QByteArray(128,'r')),"RPM fixture");
+    auto be32bytes=[](quint32 v){return QByteArray(1,char((v>>24)&255))+QByteArray(1,char((v>>16)&255))+QByteArray(1,char((v>>8)&255))+QByteArray(1,char(v&255));};
+    auto rpmHeader=[&](bool mainHeader, bool corruptOffset=false){QByteArray indexes,store;if(mainHeader){store=QByteArray("sample\0",7);indexes=be32bytes(1000)+be32bytes(6)+be32bytes(corruptOffset?0xffffffffu:0u)+be32bytes(1);}return QByteArray::fromHex("8eade8")+QByteArray(1,char(1))+QByteArray(3,char(0))+be32bytes(mainHeader?1u:0u)+be32bytes(quint32(store.size()))+indexes+store;};
+    QByteArray rpmLead(96,char(0));rpmLead.replace(0,4,QByteArray::fromHex("edabeedb"));rpmLead[4]=char(3);rpmLead.replace(10,6,"sample");
+    QByteArray rpmBytes=rpmLead+rpmHeader(false);while(rpmBytes.size()%8)rpmBytes.append(char(0));rpmBytes+=rpmHeader(true);
+    QByteArray badRpmBytes=rpmLead+rpmHeader(false);while(badRpmBytes.size()%8)badRpmBytes.append(char(0));badRpmBytes+=rpmHeader(true,true);
+    check(write(rpm,rpmBytes),"valid RPM lead and header fixture");check(write(badRpm,badRpmBytes),"RPM with out-of-range header index fixture");
     QByteArray pe(0x40,0); pe[0]='M'; pe[1]='Z'; pe[0x3c]=0x40; pe += QByteArray("PE\0\0",4)+QByteArray(32,'x');
     check(write(exe,pe),"valid PE fixture"); check(write(badExe,"MZ"+QByteArray(80,'x')),"invalid MZ lookalike fixture");
     auto le16bytes=[](quint16 v){return QByteArray(1,char(v&255))+QByteArray(1,char((v>>8)&255));};
@@ -45,7 +50,8 @@ int main(int argc, char **argv) {
     check(write(fakeApp,QByteArray::fromHex("7f454c46")+QByteArray(40,char(0)),true),"plain ELF with AppImage suffix fixture");
     check(UniversalAppEngine::detectFormat(deb)==ApplicationFormat::DebianPackage,"validate DEB ar members");
     check(UniversalAppEngine::detectFormat(badDeb)==ApplicationFormat::Unknown,"reject invalid DEB ar archive");
-    check(UniversalAppEngine::detectFormat(rpm)==ApplicationFormat::RpmPackage,"RPM magic and minimum structure size");
+    check(UniversalAppEngine::detectFormat(rpm)==ApplicationFormat::RpmPackage,"validate RPM lead, signature header and main package header");
+    check(UniversalAppEngine::detectFormat(badRpm)==ApplicationFormat::Unknown,"reject RPM with out-of-range header index");
     check(UniversalAppEngine::detectFormat(exe)==ApplicationFormat::WindowsExecutable,"validate PE header");
     check(UniversalAppEngine::detectFormat(badExe)==ApplicationFormat::Unknown,"reject generic MZ file without PE header");
     check(UniversalAppEngine::detectFormat(apk)==ApplicationFormat::AndroidPackage,"validate APK AndroidManifest entry");

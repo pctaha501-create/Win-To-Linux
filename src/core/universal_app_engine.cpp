@@ -16,6 +16,74 @@ QString safeWinePrefix(const QString&p){QString root=safeDirectory(p);return !ro
 
 quint16 le16(const QByteArray &b, qsizetype i) { return quint16(quint8(b.at(i))) | (quint16(quint8(b.at(i+1))) << 8); }
 quint32 le32(const QByteArray &b, qsizetype i) { return quint32(quint8(b.at(i))) | (quint32(quint8(b.at(i+1))) << 8) | (quint32(quint8(b.at(i+2))) << 16) | (quint32(quint8(b.at(i+3))) << 24); }
+quint32 be32(const QByteArray &b, qsizetype i) { return (quint32(quint8(b.at(i))) << 24) | (quint32(quint8(b.at(i+1))) << 16) | (quint32(quint8(b.at(i+2))) << 8) | quint32(quint8(b.at(i+3))); }
+bool readRpmHeader(QFile &f, qint64 offset, qint64 &end, bool requireName) {
+    if (offset < 0 || offset > f.size() - 16 || !f.seek(offset)) return false;
+    const QByteArray fixed = f.read(16);
+    if (fixed.size() != 16 || fixed.left(4) != QByteArray::fromHex("8eade8") || quint8(fixed.at(4)) != 1) return false;
+    const quint32 indexCount = be32(fixed, 8), storeSize = be32(fixed, 12);
+    if (indexCount > 65536 || storeSize > 64u * 1024u * 1024u) return false;
+    const quint64 indexBytes = quint64(indexCount) * 16u;
+    const quint64 storeStart = quint64(offset) + 16u + indexBytes;
+    const quint64 storeEnd = storeStart + storeSize;
+    if (storeEnd > quint64(f.size()) || !f.seek(offset + 16)) return false;
+    const QByteArray indexes = f.read(qint64(indexBytes));
+    const QByteArray store = f.read(storeSize);
+    if (quint64(indexes.size()) != indexBytes || quint64(store.size()) != storeSize) return false;
+    bool hasName = false;
+    for (quint32 n = 0; n < indexCount; ++n) {
+        const qsizetype at = qsizetype(n) * 16;
+        const quint32 tag = be32(indexes, at), type = be32(indexes, at + 4);
+        const quint32 dataOffset = be32(indexes, at + 8), count = be32(indexes, at + 12);
+        if (dataOffset > storeSize) return false;
+        quint64 byteCount = 0;
+        switch (type) {
+        case 0: if (count != 0) return false; break;
+        case 1: case 2: case 7: byteCount = count; break;
+        case 3: byteCount = quint64(count) * 2u; break;
+        case 4: byteCount = quint64(count) * 4u; break;
+        case 5: byteCount = quint64(count) * 8u; break;
+        case 6: {
+            if (count != 1 || dataOffset >= storeSize) return false;
+            const qsizetype terminator = store.indexOf(char(0), qsizetype(dataOffset));
+            if (terminator < 0 || (tag == 1000 && terminator == qsizetype(dataOffset))) return false;
+            if (tag == 1000) hasName = true;
+            break;
+        }
+        case 8: case 9: {
+            if (count == 0 || dataOffset >= storeSize || count > storeSize - dataOffset) return false;
+            qsizetype cursor = qsizetype(dataOffset);
+            for (quint32 item = 0; item < count; ++item) {
+                const qsizetype terminator = store.indexOf(char(0), cursor);
+                if (terminator < 0) return false;
+                cursor = terminator + 1;
+            }
+            break;
+        }
+        default: return false;
+        }
+        if (byteCount > quint64(storeSize - dataOffset)) return false;
+    }
+    if (requireName && !hasName) return false;
+    end = qint64(storeEnd);
+    return true;
+}
+bool validRpmArchive(const QString &path) {
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly) || f.size() < 96 + 16 + 16) return false;
+    const QByteArray lead = f.read(96);
+    if (lead.size() != 96 || lead.left(4) != QByteArray::fromHex("edabeedb")) return false;
+    const quint8 major = quint8(lead.at(4));
+    const quint16 type = (quint16(quint8(lead.at(6))) << 8) | quint16(quint8(lead.at(7)));
+    const QByteArray packageName = lead.mid(10, 66);
+    const qsizetype nameEnd = packageName.indexOf(char(0));
+    if ((major != 3 && major != 4) || type > 1 || nameEnd <= 0) return false;
+    qint64 signatureEnd = 0;
+    if (!readRpmHeader(f, 96, signatureEnd, false)) return false;
+    const qint64 mainOffset = signatureEnd + ((8 - (signatureEnd % 8)) % 8);
+    qint64 mainEnd = 0;
+    return readRpmHeader(f, mainOffset, mainEnd, true) && mainEnd <= f.size();
+}
 bool hasPeHeader(const QString &path) {
     QFile f(path); if (!f.open(QIODevice::ReadOnly) || f.size() < 0x40) return false;
     if (!f.seek(0x3c)) return false; const QByteArray off=f.read(4); if (off.size()!=4) return false;
@@ -78,7 +146,7 @@ ApplicationDescriptor UniversalAppEngine::inspect(const QString&p){ApplicationDe
 ApplicationFormat UniversalAppEngine::detectFormat(const QString&p){
  QString path=safeFile(p);if(path.isEmpty())return ApplicationFormat::Unknown;QFile f(path);if(!f.open(QIODevice::ReadOnly))return ApplicationFormat::Unknown;QByteArray h=f.read(4096);QString s=QFileInfo(path).suffix().toLower();
  if(s=="deb" && magic(h,"!<arch>\n",8) && validDebArchive(path))return ApplicationFormat::DebianPackage;
- if(s=="rpm" && f.size()>96 && magic(h,"\xed\xab\xee\xdb",4))return ApplicationFormat::RpmPackage;
+ if(s=="rpm" && validRpmArchive(path))return ApplicationFormat::RpmPackage;
  if(magic(h,"MZ",2) && hasPeHeader(path))return ApplicationFormat::WindowsExecutable;
  if(s=="msi" && magic(h,"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1",8))return ApplicationFormat::WindowsInstaller;
  if(s=="snap" && f.size()>96 && magic(h,"hsqs",4))return ApplicationFormat::SnapPackage;
