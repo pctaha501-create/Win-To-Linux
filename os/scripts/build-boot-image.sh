@@ -10,9 +10,12 @@ MNT="$WORK/mnt"
 LOOP=""
 cleanup() {
   set +e
-  for p in run sys proc dev/pts dev; do mountpoint -q "$MNT/$p" && umount -lf "$MNT/$p"; done
-  mountpoint -q "$MNT/boot/efi" && umount -lf "$MNT/boot/efi"
-  mountpoint -q "$MNT" && umount -lf "$MNT"
+  # Never lazy-unmount filesystems that will be checked with e2fsck.
+  for p in run sys proc dev/pts dev; do
+    mountpoint -q "$MNT/$p" && umount "$MNT/$p"
+  done
+  mountpoint -q "$MNT/boot/efi" && umount "$MNT/boot/efi"
+  mountpoint -q "$MNT" && umount "$MNT"
   [[ -n "$LOOP" ]] && losetup -d "$LOOP"
 }
 trap cleanup EXIT
@@ -59,14 +62,13 @@ UUID=$EFI_UUID /boot/efi vfat umask=0077 0 2
 FSTAB
 
 for p in dev dev/pts proc sys run; do mkdir -p "$MNT/$p"; done
-mount --rbind /dev "$MNT/dev"
-mount --make-rslave "$MNT/dev"
-mount --rbind /proc "$MNT/proc"
-mount --make-rslave "$MNT/proc"
-mount --rbind /sys "$MNT/sys"
-mount --make-rslave "$MNT/sys"
+# Use non-recursive bind mounts so host submounts cannot keep the
+# target filesystem busy after the chroot is finished.
+mount --bind /dev "$MNT/dev"
+mount --bind /dev/pts "$MNT/dev/pts"
+mount --bind /proc "$MNT/proc"
+mount --bind /sys "$MNT/sys"
 mount --bind /run "$MNT/run"
-mount --make-rslave "$MNT/run"
 
 [[ -x "$MNT/usr/sbin/update-initramfs" ]] || fail "initramfs-tools missing in target rootfs"
 [[ -x "$MNT/usr/sbin/grub-install" ]] || fail "grub-install missing in target rootfs"
@@ -118,10 +120,22 @@ EFI_TYPE="$(sfdisk --part-type "$LOOP" 2 | tr '[:upper:]' '[:lower:]')"
 
 echo "PASS: GPT, UUID fstab, ext4 root, FAT EFI, BIOS GRUB, UEFI fallback loader, kernel and initramfs verified"
 
-for p in run sys proc dev/pts dev; do mountpoint -q "$MNT/$p" && umount -lf "$MNT/$p"; done
-umount "$MNT/boot/efi"
-umount "$MNT"
-e2fsck -fn "$P3" || fail "root ext4 filesystem integrity check failed"
+sync
+for p in run sys proc dev/pts dev; do
+  mountpoint -q "$MNT/$p" && umount "$MNT/$p" || {
+    mountpoint -q "$MNT/$p" && fail "could not cleanly unmount $MNT/$p"
+  }
+done
+umount "$MNT/boot/efi" || fail "could not cleanly unmount EFI filesystem"
+umount "$MNT" || fail "could not cleanly unmount root filesystem"
+sync
+# Repair only errors that e2fsck can safely fix automatically, then require
+# a second read-only pass to report a fully clean filesystem before packaging.
+e2fsck -f -p "$P3" || {
+  status=$?
+  [[ "$status" -eq 1 ]] || fail "root ext4 filesystem repair failed (e2fsck status $status)"
+}
+e2fsck -f -n "$P3" || fail "root ext4 filesystem integrity check failed"
 fsck.vfat -n "$P2" || fail "EFI FAT filesystem integrity check failed"
 losetup -d "$LOOP"; LOOP=""
 qemu-img convert -c -p -f raw -O qcow2 "$RAW" "$OUTPUT"
