@@ -10,6 +10,7 @@ set +e
 timeout --signal=TERM 120s qemu-system-x86_64 \
   -machine accel=tcg -cpu max -m 2048 -smp 2 \
   -drive "file=$IMAGE,format=qcow2,if=ide" \
+  -netdev user,id=net0 -device e1000,netdev=net0 \
   -display none -serial stdio -monitor none -no-reboot \
   >"$LOG" 2>&1
 status=$?
@@ -38,4 +39,5 @@ grep -Eiq 'Reached target[[:space:]].*(graphical|multi-user)\.target([[:space:]]
 grep -Eiq 'Started Serial Getty on ttyS0|login:' "$NORMALIZED_LOG" || {
   echo "BIOS: serial login service did not start" >&2; exit 1;
 }
-echo "PASS: BIOS boot reached a normal systemd target and started serial login"
+grep -Eiq 'e1000|Intel.*PRO/1000' "$NORMALIZED_LOG" || { echo "BIOS: kernel did not detect the QEMU e1000 network device" >&2; exit 1; }
+echo "PASS: BIOS boot reached systemd, started serial login, and detected the e1000 network device"

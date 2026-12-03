@@ -22,6 +22,7 @@ timeout --signal=TERM 120s qemu-system-x86_64 \
   -drive if=pflash,format=raw,unit=0,readonly=on,file="$CODE" \
   -drive if=pflash,format=raw,unit=1,file="$TMP/OVMF_VARS.fd" \
   -drive "file=$IMAGE,format=qcow2,if=ide" \
+  -netdev user,id=net0 -device e1000,netdev=net0 \
   -display none -serial stdio -monitor none -no-reboot \
   >"$LOG" 2>&1
 status=$?
@@ -47,4 +48,5 @@ grep -Eiq 'Reached target[[:space:]].*(graphical|multi-user)\.target([[:space:]]
 grep -Eiq 'Started Serial Getty on ttyS0|login:' "$NORMALIZED_LOG" || {
   echo "UEFI: serial login service did not start" >&2; exit 1;
 }
-echo "PASS: OVMF UEFI boot reached a normal systemd target and started serial login"
+grep -Eiq 'e1000|Intel.*PRO/1000' "$NORMALIZED_LOG" || { echo "UEFI: kernel did not detect the QEMU e1000 network device" >&2; exit 1; }
+echo "PASS: OVMF UEFI boot reached systemd, started serial login, and detected the e1000 network device"
