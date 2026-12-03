@@ -1,8 +1,24 @@
 # Universal App Engine and target operating-system selection
 
 ## Purpose
-
 The Universal App Engine identifies an application package, asks for the intended target when it is ambiguous, chooses a compatible execution environment and presents a reviewable install plan. Detection is not execution. A successful process start is not proof of application compatibility.
+
+The user experience should make compatibility technology effectively invisible: users install and launch applications from the normal desktop UI without needing to understand Wine, Proton, prefixes, containers or runtime configuration. This is an integration and usability goal, not a claim that foreign operating-system APIs run natively.
+
+## Seamless, low-overhead experience
+
+- Present installed applications in the same launcher, taskbar, file manager and notification system as native apps.
+- Launch the selected app directly from its icon; manage runtime selection, prefix creation, dependencies, updates and troubleshooting automatically where safe.
+- Do not require a full virtual machine or full guest operating system for ordinary Windows application compatibility. Prefer lightweight API compatibility layers and native host integration.
+- Start compatibility components on demand. Do not keep per-app runtimes or background services resident when no application needs them.
+- Reuse a compatible runtime installation and shared read-only components where safe, while keeping per-app writable prefixes and permissions isolated by default.
+- Cache validated dependencies and shader compilation results where appropriate; provide bounded cache cleanup and avoid unbounded disk or memory growth.
+- Apply CPU, memory, process and I/O controls so a compatibility runtime cannot starve the desktop. Resource limits must not silently break games; expose sensible profiles and diagnostics.
+- Integrate window decorations, display scaling, audio, clipboard, file dialogs, notifications and controller input with the desktop, using explicit permission boundaries.
+- Never hide meaningful security prompts, unsupported-runtime warnings or permission requests merely to make the experience look native.
+- Keep host identity truthful. A compatibility environment may expose the Windows APIs and version it implements to an application, but must not falsify the host OS globally.
+
+The design target is low overhead relative to a full virtual machine, not zero overhead. Runtime and game performance must be measured against native Linux and a clearly stated reference configuration.
 
 ## Target selection experience
 
@@ -65,6 +81,8 @@ Steam may detect Wine/Proton, reject unsupported configurations, or restrict par
 3. Selecting Windows creates or selects a prefix and never changes host OS identity.
 4. Prefix drive mappings cannot escape their managed root through symlinks or path traversal.
 5. A Windows test program reads the configured Windows version from inside its prefix while a native host probe still reports Linux.
-6. Steam Windows-client behavior is tested separately from Steam Linux-client + Proton game behavior; no universal compatibility claim is made from a single launch.
-7. Invalid signatures, tampered hashes, malformed archives and unknown installers are rejected.
-8. Installation and launch require confirmation; privileged requests are separately authorized.
+6. Windows applications launch from the normal desktop shell with integrated windows, notifications, audio, clipboard and file dialogs where supported.
+7. Idle compatibility runtimes do not remain resident; measure idle and active CPU/RAM use and compare launch/game performance against documented baselines.
+8. Steam Windows-client behavior is tested separately from Steam Linux-client + Proton game behavior; no universal compatibility claim is made from a single launch.
+9. Invalid signatures, tampered hashes, malformed archives and unknown installers are rejected.
+10. Installation and launch require confirmation; privileged requests are separately authorized.
