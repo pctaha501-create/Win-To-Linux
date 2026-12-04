@@ -667,10 +667,14 @@ ApplicationWindow {
      }
     }
     FileManagerPage { controller: fileManager; Layout.fillWidth: true; Layout.fillHeight: true }
-    ScreenSharePage {
-     controller: screenShareController
-     foreground: win.fg; muted: win.muted; panel: win.panel; borderColor: win.borderColor; lightMode: win.light
+    Rectangle {
      Layout.fillWidth: true; Layout.fillHeight: true
+     color: win.panel; radius: 12; border.color: win.borderColor
+     ColumnLayout {
+      anchors.centerIn: parent; width: Math.min(parent.width - 40, 560); spacing: 10
+      Label { text: "Remote screen sharing is not part of this browser workspace"; color: win.fg; font.pixelSize: 18; font.bold: true; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+      Label { text: "This independent preview runs the NoEmolaturOS Qt/QML interface in your browser tab. It does not connect to a screen-sharing service or expose your desktop."; color: win.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+     }
     }
    }
    Rectangle {
